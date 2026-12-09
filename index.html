@@ -63,8 +63,8 @@ canvas{display:block;width:100%;height:100%}
 <button id="lang" style="font-size:13px;padding:7px 16px;border-radius:18px;border:1px solid #8fc;background:#0c1a14cc;color:#9fe">العربية / English</button>
 <button id="go"><span class="l en">Start</span><span class="l ar" style="display:none">ابدأ</span></button></div>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
- "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+{"imports":{"three":"./assets/three/build/three.module.js",
+ "three/addons/":"./assets/three/examples/jsm/"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
@@ -73,7 +73,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { loadModel, mergeByMaterial } from './glb.js';
-import { buildCompound, buildCorridor, buildAbandoned, loadEnvironment, CREDIT } from './level_assets.js';
+import { buildCompound, buildCorridor, buildAbandoned, loadEnvironment, CREDIT, FILES, LOD2 } from './level_assets.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 window.THREE = THREE;
 (()=>{
@@ -711,6 +711,7 @@ function charVehicles(c){for(let ti=0;ti<vehs.length;ti++){const v=vehs[ti],rr=t
 const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};window.__D=D;window.__TG=()=>tg;window.__V=()=>vehs;
 const M={state:'out',bat:60,det:0,t:0};
 let mi=+(Q.get('m')||0),vehs=[],tg=[],spinners=[],tspd=0,sim={wp:[],i:0},aim=new T.Vector3(),fx=[],camFix=null;
+renderBrief();   // card first: fill it before any model is fetched
 const start=new T.Mesh(new T.CylinderGeometry(1.6,1.6,.05,24),new T.MeshBasicMaterial({color:0x44ff99}));start.position.set(0,.2,6);S.add(start);
 function updAim(){let x=0,y=0,z=0;for(const t of tg){x+=t.v.position.x+t.aim[0];y+=t.aim[1];z+=t.v.position.z+t.aim[2]}aim.set(x/tg.length,y/tg.length,z/tg.length)}
 function clearFx(){for(const f of fx)S.remove(f.m);fx=[];boom.intensity=0;camFix=null;shake=0;flashAmt=0;$('white').style.opacity=0;lbT.style.height=lbB.style.height='0'}
@@ -761,15 +762,49 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
   const prep=document.createElement('div');prep.id='prep';prep.textContent='جارٍ تجهيز الأصول';
   prep.style.cssText='position:fixed;left:0;right:0;top:46%;text-align:center;color:#9fe6ff;font:15px system-ui;z-index:60;text-shadow:0 0 10px #000';
   document.body.appendChild(prep);
-  const launch=()=>{prep.remove();
+  const launch=()=>{
+    // never take the meter or the prep line away before the world is actually in the scene:
+    // an empty sky with no message is the worst state to leave a player in
+    if(!window.__LEVEL){
+      prep.textContent='اللعبة بطيئة في التحميل — استنى لحظة';
+      setTimeout(()=>{ if(window.__LEVEL)return;
+        prep.textContent='التحميل فشل — دوس عشان تحاول تاني';
+        prep.style.pointerEvents='auto'; prep.style.cursor='pointer';
+        prep.onclick=()=>location.reload();
+      },15000);
+      return}
+    prep.remove();const m=document.getElementById('meter');if(m)m.remove();
     if(introDone){started=true;armChirp();return}introDone=true;playIntro(()=>{started=true;startMotor()})};
-  const levelReady=()=>new Promise(r=>{ if(window.__LEVEL)return r(); const t=setInterval(()=>{if(window.__LEVEL){clearInterval(t);r();}},300); });
-  const attempt=()=>{
-    Promise.all([...Object.values(VEH).map(f=>preloadVeh(f)), levelReady()])
-      .then(launch)
-      .catch(()=>{prep.textContent='جارٍ تجهيز الأصول (شبكة بطيئة)';setTimeout(attempt,2000);});
+  // the level gates the start; the target vehicles stream in behind it and can fail without stopping anything
+  const levelReady=()=>new Promise(r=>{ if(window.__LEVEL)return r(); const t=setInterval(()=>{if(window.__LEVEL){clearInterval(t);r();}},200); });
+  Object.values(VEH).forEach(f=>{ try{ preloadVeh(f).catch(()=>{}) }catch(e){} });
+  Promise.race([levelReady(), new Promise(r=>setTimeout(r,25000))]).then(launch);
+  // if the world lands after a slow start, launch then, not on the cap
+  levelReady().then(()=>{ if(!started) launch(); });
+  // ---- load readout: real bytes off the wire, no HEAD gate, plus a diagnostic line that always shows
+  const meter=document.createElement('div');meter.id='meter';
+  meter.style.cssText='position:fixed;left:50%;top:44%;transform:translateX(-50%);width:82%;max-width:360px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fe6ff;z-index:60;text-align:center';
+  meter.innerHTML='<div id="mtxt">LOADING</div><div style="height:4px;background:#12302a;margin-top:6px"><div id="mbar" style="height:100%;width:0;background:#4f8"></div></div>'+
+    '<div id="dline" style="margin-top:7px;font-size:9.5px;line-height:1.45;color:#7fb3a0;direction:ltr;text-align:left;word-break:break-all"></div>';
+  document.body.appendChild(meter);
+  // decoder check: this is the one request in the decode path that used to leave the origin
+  window.__DEC='pending'; window.__FAILS=window.__FAILS||[];
+  fetch('./assets/three/examples/jsm/libs/basis/basis_transcoder.js',{method:'GET'}).then(r=>{window.__DEC=r.ok?'ok':'http '+r.status}).catch(e=>{window.__DEC='fail'});
+  const bytesNow=()=>{ let got=0,cur='',n=0; for(const e of performance.getEntriesByType('resource')){ if(e.name.indexOf('.glb')>=0){ got+=e.transferSize||e.encodedBodySize||0; n++; if(!e.responseEnd) cur=e.name.split('/').pop() } } return [got,cur,n] };
+  const tick=()=>{
+    const bar=document.getElementById('mbar'),txt=document.getElementById('mtxt'),dl=document.getElementById('dline');
+    if(!bar||!txt||!dl)return;
+    const [got,cur,n]=bytesNow();
+    txt.textContent='LOADING '+(got/1048576).toFixed(1)+' MB';
+    bar.style.width=Math.min(100,Math.round(got/1258291*100))+'%';
+    const fails=(window.__FAILS||[]);
+    const f0=fails[0]||null;
+    dl.textContent='net '+(got/1048576).toFixed(2)+' MB · files '+n+(cur?(' · now '+cur):'')+
+      ' · fails '+fails.length+(f0?(' ('+f0+')'):'')+
+      ' · decoder '+window.__DEC+' · lvl '+(window.__LEVEL?((window.__LEVEL.failed||[]).length?'built, '+(window.__LEVEL.failed||[]).length+' failed':'built'):'building');
+    if(!started)requestAnimationFrame(tick);
   };
-  attempt();}
+  tick();}
 $('go').addEventListener('click',begin);
 const langBtn=$('lang'); if(langBtn) langBtn.addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('lang',LANG==='en'?'ar':'en');location.href=u.toString()});
 applyLang();
@@ -947,16 +982,28 @@ loadMission();
   try{
     LV.visible=false; boxes.length=0;
     if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
-    const env=await loadEnvironment(THREE,R,'./assets/'); if(env)S.environment=env;
+    const DBG=!!Q.get('perf'), mark=(l)=>{ if(DBG)console.log('LVL '+l+' @'+Math.round(performance.now()/100)/10+'s') };
+    mark('start');
+    // the environment map must never gate the world: if it is slow, build without it and apply it when it lands
+    let env=null; const envP=loadEnvironment(THREE,R,'./assets/').then(e=>{ if(e&&S)S.environment=e; mark('env landed'); return e }).catch(e=>{ console.warn('env fail',e&&e.message); return null });
+    try{ env=await Promise.race([envP,new Promise(r=>setTimeout(()=>r(null),5000))]); if(env)S.environment=env; }catch(e){ console.warn('env fail',e&&e.message); }
+    mark('env');
     const gnd=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0x171813,roughness:0.97}));
     gnd.rotation.x=-Math.PI/2; gnd.position.y=-0.04; gnd.receiveShadow=true; S.add(gnd);
     const rd=new T.Mesh(new T.PlaneGeometry(16,340),new T.MeshStandardMaterial({color:0x101110,roughness:0.92}));
     rd.rotation.x=-Math.PI/2; rd.position.set(0,-0.02,-140); rd.receiveShadow=true; S.add(rd);
     const ZONES=(Q.get('zones')||'military').split(',');
     let comp={placements:0,instancedGroups:0,lodCount:0,bag:null,failed:[],colliders:[]};
-    if(ZONES.indexOf('military')>=0){ comp=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0}}); S.add(comp.group); window.__ZONEGRP=comp.group; }
+    if(ZONES.indexOf('military')>=0){ comp=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0},lod:'low'}); S.add(comp.group); window.__ZONEGRP=comp.group; }
+    // publish the world as soon as the compound is in: the corridor streams in behind the first flight
+    mark('compound-ready');
+    for(const c of (comp.colliders||[])){ boxes.push({a:new T.Vector3(c.x-c.hw, c.y, c.z-c.hd), b:new T.Vector3(c.x+c.hw, c.y+c.h, c.z+c.hd)}) }
+    window.__BOXES=boxes.length;
+    if(!window.__LEVEL) window.__LEVEL={placements:comp.placements,instanced:comp.instancedGroups,lods:comp.lodCount,bag:comp.bag,corridor:[],failed:(comp.failed||[]).slice(),credit:CREDIT,hdri:!!env,partial:'compound'};
     if(ZONES.indexOf('abandoned')>=0){ const ab=await buildAbandoned({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0}}); S.add(ab.group); comp.failed=comp.failed.concat(ab.failed); comp.abandoned={placements:ab.placements,table:ab.table}; comp.colliders=(comp.colliders||[]).concat(ab.colliders); window.__ZONEGRP=ab.group; }
-    const cor=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6});
+    mark('compound');
+    const cor=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6,lod:'low'});
+    mark('corridor');
     S.add(cor.group);
     // collision rebuilt from the asset layout: every real obstacle gets a hit box
     for(const c of (comp.colliders||[])){
@@ -967,10 +1014,22 @@ loadMission();
         boxes.push({a:new T.Vector3(it.x-2, 0, it.z-1), b:new T.Vector3(it.x+2, 1.6, it.z+1)});
       }
     }
-    window.__BOXES=boxes.length;
+    window.__BOXES=boxes.length; mark('boxes '+boxes.length+' failed '+(comp.failed||[]).length);
     window.__LEVEL={placements:comp.placements,instanced:comp.instancedGroups,lods:comp.lodCount,bag:comp.bag,corridor:cor.items,failed:comp.failed.concat(cor.failed),credit:CREDIT,hdri:!!env};
+    // detail pass: swap the visible level up to the full models once they arrive; collisions stay as they are
+    // runs only after the first flight has begun, so it cannot starve the frame the player is waiting for
+    const detailPass=async()=>{ try{
+      const hi=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0},lod:'high'});
+      if(comp.group&&comp.group.parent)S.remove(comp.group); S.add(hi.group);
+      const hc=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6,lod:'high'});
+      if(cor.group&&cor.group.parent)S.remove(cor.group); S.add(hc.group);
+      console.log('DETAIL pass done');
+    }catch(e){ console.warn('detail pass fail',e&&e.message) } };
+    let dpDone=false; const dpStart=()=>{ if(dpDone)return; dpDone=true; clearInterval(dpWatch); clearTimeout(dpFallback); detailPass() };
+    const dpWatch=setInterval(()=>{ if(started) dpStart() },800);
+    const dpFallback=setTimeout(dpStart,45000);
     console.log('ASSETLEVEL '+JSON.stringify(window.__LEVEL));
-  }catch(e){console.warn('asset level fail',e&&e.message)}
+  }catch(e){console.warn('asset level fail',e&&e.message); window.__LEVEL={failed:['build: '+(e&&e.message)],degraded:true};}
 })();
 if(Q.get('introtest')){introDone=true;$('how').style.display='none';playIntro(()=>{started=true})}
 if(SIM){started=true;let t=0,k=0;while(k<60*200&&(M.state==='out'||M.state==='boom')){t+=1000/60;simT=t;step(t);k++}
