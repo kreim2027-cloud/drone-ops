@@ -8,8 +8,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const BASIS_PATH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/basis/';
-const DRACO_PATH = 'https://www.gstatic.com/draco/versioned/decoders/1.5.6/';
+const BASIS_PATH = './assets/three/examples/jsm/libs/basis/';
+const DRACO_PATH = './assets/three/examples/jsm/libs/draco/';
 
 // Phone budget. Measured from the asset, checked before it goes into a scene.
 export const BUDGET = {
