@@ -4,19 +4,19 @@
 <style>
 html,body{margin:0;height:100%;background:#0b0d0e;overflow:hidden;touch-action:none;font-family:system-ui,sans-serif;color:#cfe;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;inset:0;pointer-events:none}
-.btn{position:fixed;bottom:28px;min-width:92px;height:64px;border-radius:32px;border:2px solid #8fc;background:#0c1a14cc;color:#cfe;font-size:20px;display:flex;align-items:center;justify-content:center;pointer-events:auto;user-select:none;z-index:3}
-.btn.on{background:#3a8a66}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+.btn{position:fixed;bottom:28px;min-width:92px;height:64px;border-radius:32px;border:0;background:transparent;color:transparent;font-size:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;user-select:none;z-index:3}
+.btn.on{background:transparent}
 #b1{right:24px}#b2{right:130px}
 #stick{position:fixed;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid #8fc8;display:none}
 #knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#8fc9}
-#info{position:fixed;top:12px;left:12px;font:14px monospace;direction:ltr;text-align:left;line-height:1.5;text-shadow:0 0 4px #000}
+#info{position:fixed;top:12px;left:12px;right:160px;font:12px monospace;direction:ltr;text-align:left;line-height:16px;text-shadow:0 0 4px #000;white-space:pre;overflow:hidden}
 #hull{position:fixed;top:12px;right:12px;width:140px;height:10px;border:1px solid #8fc;direction:ltr}
 #hullf{height:100%;background:#8fc;width:100%}
 #flash{position:fixed;inset:0;background:#f33;opacity:0;pointer-events:none}
 #white{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
-#how{position:fixed;inset:0;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:20px;z-index:5;text-align:center;padding:20px}
-#how button{font-size:22px;padding:14px 30px;border-radius:30px;border:2px solid #8fc;background:#1c3;color:#031}
+#how{position:fixed;inset:0;background:#05070a;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:max(28px,9vh);gap:8px;font-size:14px;line-height:1.35;z-index:5;text-align:center;padding:12px 12px;overflow:auto}
+#how button{font-size:22px;font-weight:600;padding:14px 30px;border-radius:30px;border:2px solid #8fc;background:#1c3;color:#04140b}
 #mk{position:fixed;left:0;top:0;font:bold 13px monospace;color:#ff9a3c;text-shadow:0 0 4px #000;pointer-events:none;direction:ltr;display:none;white-space:nowrap}
 
 .prop{position:fixed;bottom:-70px;width:52vw;height:52vw;border-radius:50%;pointer-events:none;opacity:.55;z-index:1;background:conic-gradient(from 0deg,#fff0 0 30deg,#ffffff55 30deg 55deg,#fff0 55deg 180deg,#ffffff55 180deg 205deg,#fff0 205deg);animation:spin .09s linear infinite;-webkit-mask:radial-gradient(circle,#0000 0 18%,#000 19% 100%);mask:radial-gradient(circle,#0000 0 18%,#000 19% 100%)}
@@ -29,22 +29,39 @@ canvas{display:block;width:100%;height:100%}
 #sig b{display:block;width:5px;background:#8fc;opacity:.25}
 #intro{position:fixed;inset:0;background:#05070a;z-index:6;display:none}
 #intro svg{width:100%;height:100%}
+#how{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#bc{width:100%;max-width:360px;border:1px solid #223a33;padding:11px 13px 9px;position:relative;text-align:start;
+  background:repeating-linear-gradient(0deg,#ffffff05 0 1px,#0000 1px 4px),linear-gradient(180deg,#070c0b,#050807)}
+#bc:before,#bc:after{content:'';position:absolute;width:9px;height:9px;border:1px solid #3d6b5c}
+#bc:before{left:-1px;top:-1px;border-right:0;border-bottom:0}
+#bc:after{right:-1px;bottom:-1px;border-left:0;border-top:0}
+#bc .hd{display:flex;justify-content:space-between;font-size:9.5px;letter-spacing:.14em;color:#7fb3a0;
+  border-bottom:1px solid #223a33;padding-bottom:6px}
+#bc .ttl{font-size:11.5px;letter-spacing:.1em;color:#9fd8c4;padding:7px 0 3px}
+#bc .r{display:grid;grid-template-columns:82px 1fr;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid #16241f}
+#bc .r:last-child{border-bottom:0;padding-bottom:2px}
+#bc .k{font-size:9.5px;letter-spacing:.12em;color:#6d9b8a;text-transform:uppercase}
+#bc .v{font-size:12px;line-height:1.45;color:#d7e6e0}
+#how .ctl{font-size:10px;line-height:1.5;opacity:.5;max-width:340px;letter-spacing:.03em}
+#how button{font-family:inherit;font-size:12px;font-weight:400;letter-spacing:.16em;padding:11px 24px;
+  border:1px solid #4f8;border-radius:2px;background:#0a1a12;color:#8fe6bd}
+#go{text-transform:uppercase}
+#lang{font-size:10px!important;letter-spacing:.1em!important;padding:7px 12px!important;border-radius:2px!important}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud"><div id="info"></div><div id="hull"><div id="hullf"></div></div><div id="flash"></div><div id="white"></div><div id="mk"></div>
 <svg id="xh" viewBox="0 0 100 100" style="position:fixed;left:50%;top:42%;width:44px;height:44px;margin:-22px;pointer-events:none"><path d="M50 30v14M50 56v14M30 50h14M56 50h14" stroke="#fff" stroke-width="3"/></svg><svg viewBox="0 0 200 60" preserveAspectRatio="none" style="position:fixed;left:0;bottom:0;width:100%;height:16%;pointer-events:none"><path d="M0 60L70 30Q100 14 130 30L200 60Z" fill="#1d5fb8" opacity=".9"/><path d="M16 0L78 36M184 0L122 36" stroke="#2a2d30" stroke-width="5"/><circle cx="14" cy="2" r="3" fill="#ff3030"/><circle cx="186" cy="2" r="3" fill="#30ff60"/><circle cx="100" cy="46" r="3" fill="#0a0c0e"/></svg><div id="stick"><div id="knob"></div></div>
-<div class="btn" id="b1">سرعة</div><div class="btn" id="b2">فرملة</div></div>
+<div class="btn" id="b1" aria-label="boost"></div><div class="btn" id="b2" aria-label="brake"></div></div>
 <div class="prop" id="pL"></div><div class="prop" id="pR"></div>
 <div id="rc"><span>RC</span><div class="pad"><i id="kL"></i></div><div class="pad"><i id="kR"></i></div></div>
 <div id="sig"><span id="sigt">RC</span><b style="height:4px"></b><b style="height:7px"></b><b style="height:10px"></b><b style="height:12px"></b><b style="height:14px"></b></div>
 <div id="intro"></div>
 <div id="how"><div style="font-size:30px">DRONE</div>
-<div>① اسحب صباعك على الشاشة: عصاية بتظهر، حرّكها عشان تلف وتطلع وتنزل</div>
-<div>② الدرون بتتحرك لقدام لوحدها</div>
-<div>③ «سرعة» اندفاع، «فرملة» تهدّي</div>
-<div>④ ادخل بالدرون في الهدف: بتنفجر عليه</div>
-<div style="font-size:15px;opacity:.8">🔊 الصوت هيشتغل أول ما تدوس</div>
-<button id="go">فهمت، يلا</button></div>
+<div id="bc"></div>
+<div class="l en ctl">Drag to steer and climb · flies forward on its own · left pad brakes, right pad boosts · impact detonates · sound starts on your first tap</div>
+<div class="l ar ctl" style="display:none">اسحب عشان تلف وتطلع · الدرون ماشية لوحدها · الشمال فرملة واليمين سرعة · الخبط بينفجر · الصوت يشتغل أول ما تدوس</div>
+<button id="lang" style="font-size:13px;padding:7px 16px;border-radius:18px;border:1px solid #8fc;background:#0c1a14cc;color:#9fe">العربية / English</button>
+<button id="go"><span class="l en">Start</span><span class="l ar" style="display:none">ابدأ</span></button></div>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
@@ -55,6 +72,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { loadModel, mergeByMaterial } from './glb.js';
+import { buildCompound, buildCorridor, buildAbandoned, loadEnvironment, CREDIT } from './level_assets.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 window.THREE = THREE;
 (()=>{
 const T=THREE,$=id=>document.getElementById(id);
@@ -290,6 +310,34 @@ function wheel(g,x,y,z,r,w,dual){const t=A(g,CY(r,w,16),tyreM,x,y,z,0,0,Math.PI/
   return t}
 function wheels(g,half,zs,r,w,dual){for(const z of zs)for(const s of[-1,1])wheel(g,s*half,r,z,r,w||.34,dual)}
 
+const VEH={cargo:'fuel-truck__lod1-53fedcff.glb',apc:'tracked-infantry-fighting-vehicle__lod1-808031c3.glb',tank:'main-battle-tank__lod1-63b1a0c1.glb',bowser:'fuel-truck__lod1-53fedcff.glb'};
+const VCACHE={};
+const PLOAD={};
+function preloadVeh(f){
+  if(VCACHE[f]) return Promise.resolve(VCACHE[f]);
+  if(!PLOAD[f]) PLOAD[f]=loadModel('./assets/'+f,R).then(m=>{VCACHE[f]=m;return m;});
+  return PLOAD[f];
+}
+function skin(v,k){
+  const f=VEH[k]; if(!f||v.__skinned) return;
+  v.__skinned=1; v.__skinKind=f;
+  const apply=(m)=>{
+    const inst=m.scene.clone(true);
+    inst.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+    inst.rotation.y=Math.PI; inst.__isModel=true;
+    v.children.forEach(c=>{if(!c.__isModel)c.visible=false;});
+    v.add(inst);
+  };
+  if(VCACHE[f]){v.__skinState='cache';apply(VCACHE[f]);return;}
+  v.__skinState='loading';
+  preloadVeh(f).then(m=>{v.__skinState='ok';apply(m);})
+    .catch(e=>{v.__skinState='fail:'+(e&&e.message);});
+}
+(function kickVeh(n){ if(n>40) return; let ok=false; try{ok=!!R;}catch(e){ok=false;}
+  if(!ok){setTimeout(()=>kickVeh(n+1),300);return;}
+  Object.values(VEH).forEach(f=>preloadVeh(f).catch(()=>{}));
+})(0);
+window.__skin=(v,k)=>skin(v,k);window.__VEH=VEH;
 function mkVeh(kind){const g=new T.Group();
   if(kind==='cargo'){
     A(g,B(2.0,.3,8.6),dark,0,.85,.2);                              // chassis
@@ -497,40 +545,93 @@ const INST={
 const DIM={cargo:[2.7,4.0,9.2,5.0],apc:[3.1,2.9,6.8,4.4],tank:[3.4,2.9,7.6,4.8],bowser:[2.6,4.0,10.6,5.6]};
 
 // ---------- missions: each one a different problem, not a target in a line
+const LANG=((Q.get('lang')||'en').toLowerCase().indexOf('ar')===0)?'ar':'en';
+function applyLang(){
+  const show=(sel,on)=>document.querySelectorAll(sel).forEach(e=>{e.style.display=on?'':'none'});
+  show('.l.en',LANG==='en'); show('.l.ar',LANG==='ar');
+  try{if(typeof renderBrief==='function')renderBrief()}catch(e){}
+  document.documentElement.lang=LANG; document.documentElement.dir=LANG==='ar'?'rtl':'ltr';
+}
+// Briefing copy for the nine missions: what the target is, what it carries, what it does to the town.
+// Shown on the card in front of takeoff, before the player has any control. English first; Arabic behind the toggle.
+const BRIEFS=[
+ {id:1,code_en:'SUPPLY TRUCK',code_ar:'شاحنة إمداد',
+  en:{title:'MISSION 01 / SUPPLY TRUCK',target:'Cargo truck, behind the checkpoint.',load:'Explosives, packed and fused.',stake:'Reaches the town at first light.',task:'Fly into the truck before it moves.'},
+  ar:{title:'المهمة ٠١ / شاحنة إمداد',target:'شاحنة نقل ورا نقطة التفتيش.',load:'مواد ناسفة، معبّاة ومجهّزة.',stake:'توصل البلد أول النهار.',task:'ادخل فيها قبل ما تتحرك.'}},
+ {id:2,code_en:'FUEL DEPOT',code_ar:'مستودع وقود',
+  en:{title:'MISSION 02 / FUEL DEPOT',target:'Fuel tanks, north end of the yard.',load:'Thousands of litres, full.',stake:'Fire reaches the north houses.',task:'Climb the wall and hit a tank.'},
+  ar:{title:'المهمة ٠٢ / مستودع وقود',target:'خزانات وقود على شمال الساحة.',load:'آلاف اللترات، مليانة.',stake:'النار توصل بيوت الشمال.',task:'اطلع السور واضرب خزان.'}},
+ {id:3,code_en:'ARMOURED CARRIER',code_ar:'مدرعة',
+  en:{title:'MISSION 03 / ARMOURED CARRIER',target:'Carrier moving ahead of you.',load:'A full squad inside.',stake:'Holds the bridge into town.',task:'Catch it before the gate.'},
+  ar:{title:'المهمة ٠٣ / مدرعة',target:'مدرعة ماشية قدامك.',load:'جواها طاقم كامل.',stake:'هتمسك كوبري البلد.',task:'الحقها قبل البوابة.'}},
+ {id:4,code_en:'RADAR',code_ar:'رادار',
+  en:{title:'MISSION 04 / RADAR',target:'Radar dish, high on the right.',load:'Watches the whole valley.',stake:'Nothing moves unseen.',task:'Climb and hit the dish.'},
+  ar:{title:'المهمة ٠٤ / رادار',target:'طبق رادار عالي على اليمين.',load:'بيراقب الوادي كله.',stake:'مفيش حركة من غير ما تتشاف.',task:'اطلع واضرب الطبق.'}},
+ {id:5,code_en:'COMMAND POST',code_ar:'مركز قيادة',
+  en:{title:'MISSION 05 / COMMAND POST',target:'Post behind the sandbag line.',load:'The radios that run it all.',stake:'Times the convoys into town.',task:'Come in low from behind.'},
+  ar:{title:'المهمة ٠٥ / مركز قيادة',target:'مركز ورا خط الأكياس.',load:'أجهزة اللاسلكي اللي بتدير كل حاجة.',stake:'بيوقّت القوافل للبلد.',task:'انزل وطي من ورا.'}},
+ {id:6,code_en:'AMMO STORE',code_ar:'مخزن ذخيرة',
+  en:{title:'MISSION 06 / AMMO STORE',target:'Store built into the far wall.',load:'Ammunition for the sector.',stake:'Keeps the shelling going.',task:'Fly the yard and hit it.'},
+  ar:{title:'المهمة ٠٦ / مخزن ذخيرة',target:'مخزن مبني في آخر السور.',load:'ذخيرة القطاع كله.',stake:'القصف على البلد ما بيقفش.',task:'اطير الساحة واضربه.'}},
+ {id:7,code_en:'WATER PUMP',code_ar:'طلمبة مية',
+  en:{title:'MISSION 07 / WATER PUMP',target:'Pump house on the canal line.',load:'Chlorine drums at the intake.',stake:'Poisons every tap in town.',task:'Fly the canal and hit it.'},
+  ar:{title:'المهمة ٠٧ / طلمبة مية',target:'بيت الطلمبة على الترعة.',load:'براميل كلور عند المأخذ.',stake:'بتسمّم كل حنفية في البلد.',task:'اطير الترعة واضربه.'}},
+ {id:8,code_en:'BRIDGE CHARGE',code_ar:'شحنة كوبري',
+  en:{title:'MISSION 08 / BRIDGE CHARGE',target:'Charge set on the bridge pier.',load:'Wired and on a timer.',stake:'Cuts the only road out.',task:'Put the drone on the charge.'},
+  ar:{title:'المهمة ٠٨ / شحنة كوبري',target:'شحنة على عمود الكوبري.',load:'متوصّلة وعلى تايمر.',stake:'تقطع الطريق الوحيد.',task:'حطّ الدرون على الشحنة.'}},
+ {id:9,code_en:'LAST LAUNCHER',code_ar:'القاذف الأخير',
+  en:{title:'MISSION 09 / LAST LAUNCHER',target:'Launcher on the ridge above town.',load:'Fused for the town centre.',stake:'Fires at midnight.',task:'Cross both sectors and hit it.'},
+  ar:{title:'المهمة ٠٩ / القاذف الأخير',target:'قاذف على التبة فوق البلد.',load:'مجهّز على وسط البلد.',stake:'بيضرب نص الليل.',task:'اعدّي القطاعين واضربه.'}}
+];
+
+
+// ---- briefing card: what the target is, what it carries, what it does to the town, and the job
+function renderBrief(){
+  const B=BRIEFS[mi]||BRIEFS[0],bc=document.getElementById('bc');if(!bc)return;
+  const L=(en,ar)=>LANG==='en'?en:ar;
+  const row=(ke,ka,ve,va)=>'<div class="r"><span class="k">'+L(ke,ka)+'</span><span class="v">'+L(ve,va)+'</span></div>';
+  bc.innerHTML='<div class="hd"><span>OP '+String(B.id).padStart(2,'0')+'</span><span>'+L(B.code_en,B.code_ar)+'</span><span>'+L('READY','جاهز')+'</span></div>'+
+    '<div class="ttl">'+L(B.en.title,B.ar.title)+'</div>'+
+    row('Target','الهدف',B.en.target,B.ar.target)+
+    row('Load','الحمولة',B.en.load,B.ar.load)+
+    row('Effect','التأثير',B.en.stake,B.ar.stake)+
+    row('Job','مهمتك',B.en.task,B.ar.task);
+}
+
 const MISSIONS=[
- {name:'المهمة ١: شاحنة إمداد',desc:'نزّل على الممر، الشاحنة واقفة ورا نقطة التفتيش',bat:62,seed:11,tg:[['cargo',-3,-205]],spd:0,
+ {name:'المهمة ١: شاحنة إمداد',n_en:'Mission 1: Supply Truck',d_en:'Drop onto the lane. The truck is parked behind the checkpoint.',desc:'نزّل على الممر، الشاحنة واقفة ورا نقطة التفتيش',bat:62,seed:11,tg:[['cargo',-3,-205]],spd:0,
   lights:[[12,-70,.55,.9],[-12,-140,.5,1.1]],
   wp:[[0,4,-70],[0,3,-140],[0,2.4,-186]],
   extra(){gantry(-95,7.5);sandbags(-14,-150,7,5);sandbags(14,-120,7,5);watchTower(15,-172,10.5)}},
- {name:'المهمة ٢: مستودع وقود',desc:'مستودع الوقود على شمال آخر الساحة، اضرب أي خزان',bat:60,seed:19,tg:[['fuel',-26,-205]],spd:0,
+ {name:'المهمة ٢: مستودع وقود',n_en:'Mission 2: Fuel Depot',d_en:'The depot sits at the north end of the yard. Hit any tank.',desc:'مستودع الوقود على شمال آخر الساحة، اضرب أي خزان',bat:60,seed:19,tg:[['fuel',-26,-205]],spd:0,
   lights:[[12,-60,.35,.8],[-12,-125,.35,.9]],
   wp:[[0,4,-60],[0,3.4,-120]],
   extra(){gantry(-85,7.2);sandbags(14,-95,8,5);watchTower(-15,-160,10.5)}},
- {name:'المهمة ٣: ناقلة جنود مدرعة',desc:'المدرعة ماشية قدامك، الحقها قبل ما تدخل البوابة',bat:58,seed:23,tg:[['apc',3,-150]],spd:3,
+ {name:'المهمة ٣: ناقلة جنود مدرعة',n_en:'Mission 3: Armoured APC',d_en:'The APC is moving ahead of you. Catch it before the gate.',desc:'المدرعة ماشية قدامك، الحقها قبل ما تدخل البوابة',bat:58,seed:23,tg:[['apc',3,-150]],spd:3,
   lights:[[12,-60,.35,.8],[-12,-125,.35,.9]],
   wp:[[0,4,-70],[0,3,-120]],
   extra(){bridge(-80,6.5);gantry(-140,7);watchTower(-15,-105,11)}},
- {name:'المهمة ٤: رادار',desc:'طبق الرادار عالي على يمين الساحة، اطلع واضربه',bat:56,seed:29,tg:[['radar',24,-210]],spd:0,
+ {name:'المهمة ٤: رادار',n_en:'Mission 4: Radar',d_en:'The dish is high on the right of the yard. Climb and hit it.',desc:'طبق الرادار عالي على يمين الساحة، اطلع واضربه',bat:56,seed:29,tg:[['radar',24,-210]],spd:0,
   lights:[[-12,-55,.7,1.1],[12,-110,.6,1.3],[-12,-175,.6,1.2]],
   wp:[[0,4,-60],[0,3.4,-120]],
   extra(){bridge(-95,6.5);gantry(-165,7);sandbags(13,-140,8,5);watchTower(-15,-190,11)}},
- {name:'المهمة ٥: مخزن ذخيرة',desc:'ثلاث مخازن ترابية في الحاجز الترابي، اضرب أي واحد',bat:55,seed:31,tg:[['ammo',-26,-235]],spd:0,
+ {name:'المهمة ٥: مخزن ذخيرة',n_en:'Mission 5: Ammo Store',d_en:'Three earth-covered stores in the berm. Hit any one.',desc:'ثلاث مخازن ترابية في الحاجز الترابي، اضرب أي واحد',bat:55,seed:31,tg:[['ammo',-26,-235]],spd:0,
   lights:[[-12,-55,.7,1.1],[12,-110,.6,1.3],[-12,-175,.6,1.2]],
   wp:[[0,4,-60],[0,3.4,-120]],
   extra(){gantry(-75,7);bridge(-130,6.4);gantry(-185,7);watchTower(15,-150,11)}},
- {name:'المهمة ٦: الدبابة',desc:'دبابة ماشية في الساحة، اضربها من فوق',bat:54,seed:37,tg:[['tank',-3,-140]],spd:3.6,
+ {name:'المهمة ٦: الدبابة',n_en:'Mission 6: The Tank',d_en:'A tank is moving across the yard. Hit it from above.',desc:'دبابة ماشية في الساحة، اضربها من فوق',bat:54,seed:37,tg:[['tank',-3,-140]],spd:3.6,
   lights:[[-12,-55,.7,1.1],[12,-110,.6,1.3],[-12,-175,.6,1.2]],
   wp:[[0,4,-70],[0,3.2,-110]],
   extra(){bridge(-95,6.5);gantry(-165,7);sandbags(14,-130,7,5)}},
- {name:'المهمة ٧: حظائر الطائرات',desc:'حظيرتين وطيارات واقفة قدامهم، اضرب أي حاجة فيهم',bat:53,seed:41,tg:[['hangar',16,-240]],spd:0,
+ {name:'المهمة ٧: حظائر الطائرات',n_en:'Mission 7: Aircraft Hangars',d_en:'Two hangars with aircraft parked outside. Hit anything in them.',desc:'حظيرتين وطيارات واقفة قدامهم، اضرب أي حاجة فيهم',bat:53,seed:41,tg:[['hangar',16,-240]],spd:0,
   lights:[[-12,-50,.5,1.2],[12,-100,.45,1.4],[-12,-155,.5,1.3],[-12,-210,.45,1.4]],
   wp:[[0,4,-60],[0,3.4,-120]],
   extra(){gantry(-70,7);bridge(-125,6.4);gantry(-190,7);sandbags(14,-160,8,5)}},
- {name:'المهمة ٨: مبنى القيادة',desc:'مبنى القيادة وبرج الاتصالات على شمال الساحة',bat:52,seed:43,tg:[['command',-26,-235]],spd:0,
+ {name:'المهمة ٨: مبنى القيادة',n_en:'Mission 8: Command Post',d_en:'The command building and its comms tower, north of the yard.',desc:'مبنى القيادة وبرج الاتصالات على شمال الساحة',bat:52,seed:43,tg:[['command',-26,-235]],spd:0,
   lights:[[-12,-50,.5,1.2],[12,-100,.45,1.4],[-12,-155,.5,1.3],[12,-210,.45,1.4]],
   wp:[[0,4,-60],[0,3.4,-120]],
   extra(){gantry(-65,7);bridge(-120,6.4);gantry(-180,7);watchTower(15,-145,11)}},
- {name:'المهمة ٩: القافلة',desc:'قافلة أربع عربيات ماشية ورا بعض، اضرب أي واحدة',bat:50,seed:47,tg:[['cargo',-3,-120],['apc',3,-134],['tank',-3,-149],['bowser',3,-166]],spd:4.2,
+ {name:'المهمة ٩: القافلة',n_en:'Mission 9: The Convoy',d_en:'A convoy of four vehicles in a line. Hit any one.',desc:'قافلة أربع عربيات ماشية ورا بعض، اضرب أي واحدة',bat:50,seed:47,tg:[['cargo',-3,-120],['apc',3,-134],['tank',-3,-149],['bowser',3,-166]],spd:4.2,
   lights:[[12,-45,.9,1.3],[-12,-95,.8,1.5],[12,-150,.7,1.4],[-12,-205,.6,1.6]],
   wp:[[0,4,-60],[0,3.2,-100]],
   extra(){gantry(-60,7);bridge(-115,6.5);gantry(-170,7);bridge(-215,6.2);watchTower(15,-135,11)}}];
@@ -607,7 +708,7 @@ function charVehicles(c){for(let ti=0;ti<vehs.length;ti++){const v=vehs[ti],rr=t
   if(v.userData.ring)v.userData.ring.visible=false;}}
 
 // ---------- state
-const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};
+const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};window.__D=D;window.__TG=()=>tg;window.__V=()=>vehs;
 const M={state:'out',bat:60,det:0,t:0};
 let mi=+(Q.get('m')||0),vehs=[],tg=[],spinners=[],tspd=0,sim={wp:[],i:0},aim=new T.Vector3(),fx=[],camFix=null;
 const start=new T.Mesh(new T.CylinderGeometry(1.6,1.6,.05,24),new T.MeshBasicMaterial({color:0x44ff99}));start.position.set(0,.2,6);S.add(start);
@@ -615,31 +716,32 @@ function updAim(){let x=0,y=0,z=0;for(const t of tg){x+=t.v.position.x+t.aim[0];
 function clearFx(){for(const f of fx)S.remove(f.m);fx=[];boom.intensity=0;camFix=null;shake=0;flashAmt=0;$('white').style.opacity=0;lbT.style.height=lbB.style.height='0'}
 function loadMission(){
   clearFx();S.remove(LV);boxes.length=0;lights.length=0;anim.length=0;LV=new T.Group();S.add(LV);
-  const m=MISSIONS[mi];const o={tx:m.tg[0][1],tz:m.tg[0][2],sx:Math.sign(m.tg[0][1])||1,extra:m.extra,st:INST[m.tg[0][0]]?m.tg[0]:null};compound(m.seed,o);
+  renderBrief();const m=MISSIONS[mi];const o={tx:m.tg[0][1],tz:m.tg[0][2],sx:Math.sign(m.tg[0][1])||1,extra:m.extra,st:INST[m.tg[0][0]]?m.tg[0]:null};compound(m.seed,o);
   for(const l of m.lights){const tx=Math.sign(l[0])*15;watchTower(tx,l[1],11);searchlight(tx,13.1,l[1],l[3],l[2],l[1]*.37,mi==2?.22:.3)}
   vehs=[];tg=[];spinners=[];for(const [k,x,z] of m.tg){let v,bx,aimL,ringR,rad,off=[[0,0]];
     if(INST[k]){const r=INST[k]();v=r.g;bx=r.bx;aimL=r.aim;ringR=r.ring;rad=r.rad;off=r.off;if(v.userData.spin)spinners.push(v.userData.spin)}
     else{v=mkVeh(k);const d=DIM[k];bx=[[-d[0]/2,0,-d[2]/2,d[0]/2,d[1],d[2]/2]];aimL=[0,1,0];ringR=d[3];rad=11}
-    v.position.set(x,0,z);LV.add(v);vehs.push(v);tg.push({v,bx,aim:aimL,rad,off});
+    v.position.set(x,0,z);LV.add(v);vehs.push(v);tg.push({v,bx,aim:aimL,rad,off});skin(v,k);
     const ring=new T.Mesh(new T.TorusGeometry(ringR,.14,6,40),new T.MeshBasicMaterial({color:0xff9a1c,fog:false}));ring.rotation.x=Math.PI/2;ring.position.set(0,.3,0);v.add(ring);v.userData.ring=ring}
 
   tspd=m.spd;updAim();
   if(INST[m.tg[0][0]]){const tx=m.tg[0][1],tz=m.tg[0][2];WP[mi]=[[0,6,-60],[tx*.4,15,tz+80],[tx,15,tz+28]]}
   sim.wp=WP[mi];sim.i=0;sim.log='';
   M.state='out';M.bat=m.bat;M.det=0;M.t=0;D.p.set(0,2.6,+(Q.get('z')||6));D.v.set(0,0,0);D.yaw=0;D.pitch=0;D.roll=0;D.hull=100;D.dead=0;
-  if(Q.get('yaw')){const tx=aim.x,tz=aim.z,px=+(Q.get('x')||0),pz=+(Q.get('z')||0);D.p.set(px,+(Q.get('y')||5),pz);D.yaw=Math.atan2(-(tx-px),-(tz-pz))}if(Q.get('hit')){D.p.set(aim.x,1.5,aim.z)}brief=m.name+' - '+m.desc;briefT=5;ov.style.display='none';
+  if(Q.get('yaw')){const tx=aim.x,tz=aim.z,px=+(Q.get('x')||0),pz=+(Q.get('z')||0);D.p.set(px,+(Q.get('y')||5),pz);D.yaw=Math.atan2(-(tx-px),-(tz-pz))}if(Q.get('hit')){D.p.set(aim.x,1.5,aim.z)}brief=(LANG==='ar'?(m.name+' - '+m.desc):(m.n_en+' - '+m.d_en));briefT=5;ov.style.display='none';
 }
 let brief='',briefT=0;
 
 // ---------- hud
 const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#000b;font-size:26px;text-align:center;z-index:4;pointer-events:auto;padding:20px';document.body.appendChild(ov);
 const lbT=document.createElement('div'),lbB=document.createElement('div');
-for(const pr2 of [[lbT,'top:0'],[lbB,'bottom:0']]){pr2[0].style.cssText='position:fixed;left:0;width:100%;height:0;background:#000;z-index:6;pointer-events:none;transition:height .4s;'+pr2[1];document.body.appendChild(pr2[0])}
+for(const pr2 of [[lbT,'top:0'],[lbB,'bottom:0']]){pr2[0].style.cssText='position:fixed;left:0;width:100%;height:0;background:#000;z-index:4;pointer-events:none;transition:height .4s;'+pr2[1];document.body.appendChild(pr2[0])}
 const feed=document.createElement('div');feed.style.cssText='position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0001 2px 3px);box-shadow:inset 0 0 80px #0008';document.body.appendChild(feed);
-const tag=document.createElement('div');tag.style.cssText='position:fixed;top:66px;left:50%;transform:translateX(-50%);font:13px monospace;color:#8fc;direction:rtl;text-align:center;width:90%;pointer-events:none;text-shadow:0 0 4px #000';document.body.appendChild(tag);
-const det=document.createElement('div');det.style.cssText='position:fixed;top:40px;left:12px;width:110px;height:10px;border:1px solid #fc6;pointer-events:none;direction:ltr;background:#0006';det.innerHTML='<div style="height:100%;width:0;background:#fc6"></div><div style="position:absolute;top:12px;left:0;font:11px monospace;color:#fc6;text-shadow:0 0 3px #000">DETECT</div>';document.body.appendChild(det);
+const tag=document.createElement('div');tag.style.cssText='position:fixed;top:84px;left:50%;transform:translateX(-50%);font:12px/1.55 system-ui,monospace;color:#9fe6ff;direction:'+(LANG==="ar"?"rtl":"ltr")+';unicode-bidi:isolate;text-align:center;width:78%;max-width:520px;pointer-events:none;text-shadow:0 1px 2px #000';document.body.appendChild(tag);
+const det=document.createElement('div');det.style.cssText='position:fixed;top:52px;left:12px;width:110px;height:10px;border:1px solid #fc6;pointer-events:none;direction:ltr;background:#0006';det.innerHTML='<div style="height:100%;width:0;background:#fc6"></div><div style="position:absolute;top:12px;left:0;font:11px monospace;color:#fc6;text-shadow:0 0 3px #000">DETECT</div>';document.body.appendChild(det);
 function showEnd(win,why){const last=mi>=MISSIONS.length-1;ov.style.display='flex';
-  ov.innerHTML='<div>'+(win?(last?'خلصت كل المهمات':'المهمة نجحت'):'المهمة فشلت')+'</div><div style="font-size:18px">'+why+'</div><button id="rt" style="font-size:22px;padding:12px 28px;border-radius:28px;border:2px solid #8fc;background:#1c3;color:#031">'+(win&&!last?'المهمة الجاية':'حاول تاني')+'</button>';
+  const S=LANG==='ar'?{a:'خلصت كل المهمات',b:'المهمة نجحت',c:'المهمة فشلت',d:'المهمة الجاية',e:'حاول تاني'}:{a:'ALL MISSIONS CLEARED',b:'MISSION COMPLETE',c:'MISSION FAILED',d:'Next mission',e:'Try again'};
+  ov.innerHTML='<div>'+(win?(last?S.a:S.b):S.c)+'</div><div style="font-size:18px">'+why+'</div><button id="rt" style="font-size:22px;padding:12px 28px;border-radius:28px;border:2px solid #8fc;background:#1c3;color:#031">'+(win&&!last?S.d:S.e)+'</button>';
   $('rt').onclick=()=>{initAudio();if(win&&!last)mi++;loadMission()};}
 function endMission(win,why){if(M.state!=='out')return;stopMotor();
   if(win){M.state='boom';M.t=0;M.why=why}else{M.state='lost';crashSound();showEnd(false,why)}}
@@ -655,8 +757,22 @@ function hold(id,f,snd){const b=$(id);b.addEventListener('pointerdown',e=>{e.sto
 hold('b1',v=>D.boostIn=v,1);hold('b2',v=>D.brakeIn=v,0);
 let started=false;
 function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.gain.setTargetAtTime(.08,AC.currentTime,.1);
-  if(introDone){started=true;armChirp();return}introDone=true;playIntro(()=>{started=true;startMotor()})}
+  if(document.getElementById('prep'))return;
+  const prep=document.createElement('div');prep.id='prep';prep.textContent='جارٍ تجهيز الأصول';
+  prep.style.cssText='position:fixed;left:0;right:0;top:46%;text-align:center;color:#9fe6ff;font:15px system-ui;z-index:60;text-shadow:0 0 10px #000';
+  document.body.appendChild(prep);
+  const launch=()=>{prep.remove();
+    if(introDone){started=true;armChirp();return}introDone=true;playIntro(()=>{started=true;startMotor()})};
+  const levelReady=()=>new Promise(r=>{ if(window.__LEVEL)return r(); const t=setInterval(()=>{if(window.__LEVEL){clearInterval(t);r();}},300); });
+  const attempt=()=>{
+    Promise.all([...Object.values(VEH).map(f=>preloadVeh(f)), levelReady()])
+      .then(launch)
+      .catch(()=>{prep.textContent='جارٍ تجهيز الأصول (شبكة بطيئة)';setTimeout(attempt,2000);});
+  };
+  attempt();}
 $('go').addEventListener('click',begin);
+const langBtn=$('lang'); if(langBtn) langBtn.addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('lang',LANG==='en'?'ar':'en');location.href=u.toString()});
+applyLang();
 if(Q.get('skip')){$('how').style.display='none';started=true}
 
 // ---------- sound: only two voices, the remote control and the drone motor (plus the blast on impact)
@@ -713,7 +829,7 @@ function collide(){let worst=0;
       n.set(k==0?-1:k==1?1:0,k==2?-1:k==3?1:0,k==4?-1:k==5?1:0);D.p.addScaledVector(n,o[k]+D.r);}
     else{const d=Math.sqrt(d2);n.set(dx/d,dy/d,dz/d);D.p.addScaledVector(n,D.r-d);}
     const vn=D.v.dot(n);if(vn<0){D.v.addScaledVector(n,-vn);worst=Math.max(worst,-vn);}}
-  if(worst>5){const dmg=(worst-5)*4;D.hull=Math.max(0,D.hull-dmg);flash=Math.min(.6,dmg/30);noiseBurst(Math.min(.6,.2+dmg/40),.25,700);D.v.multiplyScalar(.8);if(D.hull<=0){D.dead=1.2;endMission(false,'الدرون اتدمرت')}}}
+  if(worst>5){const dmg=(worst-5)*4;D.hull=Math.max(0,D.hull-dmg);flash=Math.min(.6,dmg/30);noiseBurst(Math.min(.6,.2+dmg/40),.25,700);D.v.multiplyScalar(.8);if(D.hull<=0){D.dead=1.2;endMission(false,(LANG==='ar'?'الدرون اتدمرت':'The drone was destroyed'))}}}
 let flash=0;const fl=$('flash');
 function detect(t,dt){let lit=false;
   for(const L of lights){
@@ -795,7 +911,7 @@ function step(t){
       if(hitTarget()){ // impact = detonation
         M.state='boom';M.t=0;stopMotor();blastSound();{const ht=tg.find(t=>t.hit)||tg[0];spawnBlast(D.p.clone(),ht.off.length>1?1.4:1);ht.off.forEach((o,i)=>{if(ht.off.length>1||ht.rad>15)setTimeout(()=>{const c=new T.Vector3(ht.v.position.x+o[0],2,ht.v.position.z+o[1]);spawnBlast(c,1.6);boom.intensity=14;noiseBurst(.6,1.2,900)},150+i*220)})}
         charVehicles(D.p);
-        camFix={p:D.p.clone().add(new T.Vector3(0,6,22)),look:D.p.clone().add(new T.Vector3(0,1.5,0))};$('white').style.opacity=.12;M.why='الدرون فجّرت الهدف'}
+        camFix={p:D.p.clone().add(new T.Vector3(0,6,22)),look:D.p.clone().add(new T.Vector3(0,1.5,0))};$('white').style.opacity=.12;M.why=(LANG==='ar'?'الدرون فجّرت الهدف':'Drone detonated on the target')}
       else if(M.bat<=0)endMission(false,'البطارية خلصت والدرون وقعت');
       else{detect(t/1000,dt);if(!SIM)soundTick(D.v.length(),bo,M.det,t/1000);}}
   }
@@ -821,13 +937,45 @@ function step(t){
     mk.style.display='block';mk.style.transform='translate('+sx+'px,'+sy+'px)';mk.textContent='▼ '+dd+'m'}else mk.style.display='none';
   $('hullf').style.width=D.hull+'%';$('hullf').style.background=D.hull<30?'#f55':'#8fc';
   const lb=cine?'6vh':'0';lbT.style.height=lb;lbB.style.height=lb;
-  $('info').textContent='BAT '+Math.max(0,M.bat).toFixed(0)+'s  OBJ '+Math.round(D.p.distanceTo(aim))+'m';
+  $('info').textContent='BAT '+Math.max(0,M.bat).toFixed(0)+'s\nOBJ '+Math.round(D.p.distanceTo(aim))+'m';
   if(briefT>0){briefT-=dt;tag.textContent=brief}else tag.textContent='● LIVE  DRONE-1   '+(M.state==='out'?'':'')+'RC LINK OK';
   if(!SIM)requestAnimationFrame(step);}
-loadMission();if(Q.get('introtest')){introDone=true;$('how').style.display='none';playIntro(()=>{started=true})}
+loadMission();
+// ---- authored-model level: the compound and the corridor replace the procedural geometry ----
+(async()=>{
+  if(Q.get('assets')==='0'){ window.__LEVEL={skipped:'?assets=0'}; return; }
+  try{
+    LV.visible=false; boxes.length=0;
+    if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
+    const env=await loadEnvironment(THREE,R,'./assets/'); if(env)S.environment=env;
+    const gnd=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0x171813,roughness:0.97}));
+    gnd.rotation.x=-Math.PI/2; gnd.position.y=-0.04; gnd.receiveShadow=true; S.add(gnd);
+    const rd=new T.Mesh(new T.PlaneGeometry(16,340),new T.MeshStandardMaterial({color:0x101110,roughness:0.92}));
+    rd.rotation.x=-Math.PI/2; rd.position.set(0,-0.02,-140); rd.receiveShadow=true; S.add(rd);
+    const ZONES=(Q.get('zones')||'military').split(',');
+    let comp={placements:0,instancedGroups:0,lodCount:0,bag:null,failed:[],colliders:[]};
+    if(ZONES.indexOf('military')>=0){ comp=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0}}); S.add(comp.group); window.__ZONEGRP=comp.group; }
+    if(ZONES.indexOf('abandoned')>=0){ const ab=await buildAbandoned({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0}}); S.add(ab.group); comp.failed=comp.failed.concat(ab.failed); comp.abandoned={placements:ab.placements,table:ab.table}; comp.colliders=(comp.colliders||[]).concat(ab.colliders); window.__ZONEGRP=ab.group; }
+    const cor=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6});
+    S.add(cor.group);
+    // collision rebuilt from the asset layout: every real obstacle gets a hit box
+    for(const c of (comp.colliders||[])){
+      boxes.push({a:new T.Vector3(c.x-c.hw, c.y, c.z-c.hd), b:new T.Vector3(c.x+c.hw, c.y+c.h, c.z+c.hd)});
+    }
+    for(const it of (cor.list||[])){
+      if(it.k==='barrier'||it.k==='wall'||it.k==='barricade'){
+        boxes.push({a:new T.Vector3(it.x-2, 0, it.z-1), b:new T.Vector3(it.x+2, 1.6, it.z+1)});
+      }
+    }
+    window.__BOXES=boxes.length;
+    window.__LEVEL={placements:comp.placements,instanced:comp.instancedGroups,lods:comp.lodCount,bag:comp.bag,corridor:cor.items,failed:comp.failed.concat(cor.failed),credit:CREDIT,hdri:!!env};
+    console.log('ASSETLEVEL '+JSON.stringify(window.__LEVEL));
+  }catch(e){console.warn('asset level fail',e&&e.message)}
+})();
+if(Q.get('introtest')){introDone=true;$('how').style.display='none';playIntro(()=>{started=true})}
 if(SIM){started=true;let t=0,k=0;while(k<60*200&&(M.state==='out'||M.state==='boom')){t+=1000/60;simT=t;step(t);k++}
   document.title='SIM m'+mi+' '+M.state+' t='+(k/60).toFixed(1)+' bat='+M.bat.toFixed(1)+' hull='+D.hull.toFixed(0)+' det='+M.det.toFixed(2)+' maxdet='+(window.maxdet||0).toFixed(2)+' wp='+sim.i+'/'+sim.wp.length+' pos='+D.p.toArray().map(v=>v.toFixed(1))+sim.log;
 }else requestAnimationFrame(step);
-window.__D=D;window.__M=M;window.__S=S;window.__R=R;window.__cam=cam;window.__LV=()=>LV;window.__go=()=>{};
+window.__T=T;window.__D=D;window.__M=M;window.__S=S;window.__R=R;window.__cam=cam;window.__LV=()=>LV;window.__go=()=>{};
 })();
 </script></body></html>
