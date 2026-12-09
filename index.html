@@ -178,7 +178,7 @@ function inst(geo,m,list){const im=new T.InstancedMesh(geo,m,list.length),d=new 
 function building(x0,z0,x1,z1,h,texC){const w=Math.abs(x1-x0),d=Math.abs(z1-z0);
   const t=tex(winTex(3+(x0|0),'#4b4f46'),Math.max(1,Math.round(Math.max(w,d)/6)),Math.max(1,Math.round(h/4)));
   box(Math.min(x0,x1),0,Math.min(z0,z1),Math.max(x0,x1),h,Math.max(z0,z1),new T.MeshStandardMaterial({map:t,roughness:.9}));}
-function pole(x,z,h){box(x-.12,0,z-.12,x+.12,h,z+.12,matPole);}
+function pole(x,z,h){const m=box(x-.12,0,z-.12,x+.12,h,z+.12,matPole);m.__keep=true;return m}
 function pyr(x,z,r,h,m){const p=new T.Mesh(new T.ConeGeometry(r,h,4),m);p.rotation.y=Math.PI/4;p.position.set(x,h/2,z);p.castShadow=true;p.receiveShadow=true;LV.add(p);
   boxes.push({a:new T.Vector3(x-r*.7,0,z-r*.7),b:new T.Vector3(x+r*.7,h*.55,z+r*.7)})}
 
@@ -236,18 +236,18 @@ function watchTower(x,z,h){h=h||11;const g=new T.Group();
 function compound(seed,o){
   const r=rng(seed);const clr=(x,z)=>o.st&&Math.abs(x-o.st[1])<32&&Math.abs(z-o.st[2])<32;
   // ground + road
-  const gnd=new T.Mesh(new T.PlaneGeometry(520,LEN+220),matGround);gnd.rotation.x=-Math.PI/2;gnd.position.set(0,0,-LEN/2-30);gnd.receiveShadow=true;LV.add(gnd);
-  const road=new T.Mesh(new T.PlaneGeometry(17,LEN+80),matRoad);road.rotation.x=-Math.PI/2;road.position.set(0,.03,-LEN/2-10);road.receiveShadow=true;LV.add(road);
-  for(const z of[-60,-150,-240]){const ap=new T.Mesh(new T.PlaneGeometry(64,30),matT(TEX.conc,2));ap.rotation.x=-Math.PI/2;ap.position.set(0,.025,z);ap.receiveShadow=true;LV.add(ap)}
+  const gnd=new T.Mesh(new T.PlaneGeometry(520,LEN+220),matGround);gnd.rotation.x=-Math.PI/2;gnd.position.set(0,0,-LEN/2-30);gnd.receiveShadow=true;gnd.__keep=true;LV.add(gnd);
+  const road=new T.Mesh(new T.PlaneGeometry(17,LEN+80),matRoad);road.rotation.x=-Math.PI/2;road.position.set(0,.03,-LEN/2-10);road.receiveShadow=true;road.__keep=true;LV.add(road);
+  for(const z of[-60,-150,-240]){const ap=new T.Mesh(new T.PlaneGeometry(64,30),matT(TEX.conc,2));ap.rotation.x=-Math.PI/2;ap.position.set(0,.025,z);ap.receiveShadow=true;ap.__keep=true;LV.add(ap)}
   // kerbs + barriers (instanced) with gaps for gates
   const jl=[];for(const s of[-1,1])for(let z=4;z>-LEN-6;z-=3.4){if(r()<.22)continue;jl.push([s*10.6,.0,z,0,s>0?Math.PI/2:-Math.PI/2,0])}
-  inst(jerseyGeo,concrete,jl);
+  const jm=inst(jerseyGeo,concrete,jl);jm.__keep=true;
   for(const p of jl)boxes.push({a:new T.Vector3(p[0]-.5,0,p[2]-1.6),b:new T.Vector3(p[0]+.5,1.05,p[2]+1.6)});
   // floodlight masts along the road
   for(let z=-12;z>-LEN;z-=34)for(const s of[-1,1]){pole(s*12.6,z,12);
-    const hd=new T.Mesh(new T.BoxGeometry(1.6,.5,1.1),mat(0x2c3236,.6));hd.position.set(s*12.6,12.1,z);hd.castShadow=true;LV.add(hd);
-    const lp=new T.Mesh(new T.PlaneGeometry(1.4,.4),matLamp);lp.rotation.x=Math.PI/2;lp.position.set(s*12.6,11.85,z);LV.add(lp);
-    const pl=new T.Mesh(new T.PlaneGeometry(26,26),poolM);pl.rotation.x=-Math.PI/2;pl.position.set(s*12.6,.06,z);LV.add(pl)}
+    const hd=new T.Mesh(new T.BoxGeometry(1.6,.5,1.1),mat(0x2c3236,.6));hd.position.set(s*12.6,12.1,z);hd.castShadow=true;hd.__keep=true;LV.add(hd);
+    const lp=new T.Mesh(new T.PlaneGeometry(1.4,.4),matLamp);lp.rotation.x=Math.PI/2;lp.position.set(s*12.6,11.85,z);lp.__keep=true;LV.add(lp);
+    const pl=new T.Mesh(new T.PlaneGeometry(26,26),poolM);pl.rotation.x=-Math.PI/2;pl.position.set(s*12.6,.06,z);pl.__keep=true;LV.add(pl)}
   // structures both sides
   for(const s of[-1,1]){let z=-8;while(z>-LEN-10){const t=r(),x=s*(23+r()*15);if(clr(x,z)){z-=26;continue}
       if(t<.3){hangar(x,z,22,22,8.5+r()*2);z-=32+r()*10}
@@ -991,7 +991,12 @@ loadMission();
 (async()=>{
   if(Q.get('assets')==='0'){ window.__LEVEL={skipped:'?assets=0'}; return; }
   try{
-    LV.visible=false; boxes.length=0;
+    // keep the structural procedural props (road, markings, barrier line, masts, lights) and hide only
+    // the procedural buildings that the authored models replace
+    LV.visible=true; let kept=0,hidden=0;
+    LV.traverse(o=>{ if(o.isMesh||o.isInstancedMesh){ if(o.__keep){kept++} else {o.visible=false;hidden++} } });
+    window.__LVSPLIT={kept,hidden};
+    boxes.length=0;
     if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
     const DBG=!!Q.get('perf'), mark=(l)=>{ if(DBG)console.log('LVL '+l+' @'+Math.round(performance.now()/100)/10+'s') };
     const ST=(x)=>{window.__STAGE=x}; window.__STAGE=window.__STAGE||'init';
