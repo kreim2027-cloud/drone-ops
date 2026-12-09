@@ -811,7 +811,7 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
     const allReq=performance.getEntriesByType('resource').length;
     dl.textContent=BUILD+' · req '+allReq+' · ping '+window.__PING+' · net '+(got/1048576).toFixed(2)+' MB · files '+n+(cur?(' · now '+cur):'')+
       ' · fails '+fails.length+(f0?(' ('+f0+')'):'')+
-      ' · decoder '+window.__DEC+' · lvl '+(window.__LEVEL?((window.__LEVEL.failed||[]).length?'built, '+(window.__LEVEL.failed||[]).length+' failed':'built'):'building')+
+      ' · decoder '+window.__DEC+' · lvl '+(window.__LEVEL?(window.__LEVEL.fallback?'fallback (procedural)':((window.__LEVEL.failed||[]).length?'built, '+(window.__LEVEL.failed||[]).length+' failed':'built')):'building')+
       ' · st '+(window.__STAGE||'init')+(window.__ERR?(' · ERR '+window.__ERR.slice(0,60)):'');
     if(!started)requestAnimationFrame(tick);
   };
@@ -994,7 +994,18 @@ loadMission();
     // NOTE: the keep/hide split (procedural road, barrier line, masts kept; procedural buildings hidden)
     // is written but NOT enabled: two capture attempts with it on ended in a crashed tab and I could not
     // prove it is memory-safe. Switch LV.visible=false -> the traverse below once that is verified.
+    const PROCB=boxes.slice();
     LV.visible=false; boxes.length=0;
+    // safety net: if the authored level has not landed in 12 s, put the procedural world back on so the
+    // player always has something to fly through; the authored level replaces it whenever it arrives
+    const fbT=setTimeout(()=>{ if(window.__LEVEL) return; window.__FALLBACK=1; LV.visible=true;
+      for(const c of PROCB){ if(boxes.indexOf(c)<0) boxes.push(c) }
+      window.__BOXES=boxes.length;
+      // let the mission start on the procedural world instead of leaving an empty sky
+      window.__LEVEL={fallback:true,placements:0,instanced:0,lods:0,bag:null,corridor:[],failed:[],credit:CREDIT,hdri:!!env};
+      console.warn('level slow: procedural world shown');
+    },12000);
+    window.__FBCLR=()=>clearTimeout(fbT);
     if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
     const DBG=!!Q.get('perf'), mark=(l)=>{ if(DBG)console.log('LVL '+l+' @'+Math.round(performance.now()/100)/10+'s') };
     const ST=(x)=>{window.__STAGE=x}; window.__STAGE=window.__STAGE||'init';
@@ -1034,6 +1045,7 @@ loadMission();
         boxes.push({a:new T.Vector3(it.x-2, 0, it.z-1), b:new T.Vector3(it.x+2, 1.6, it.z+1)});
       }
     }
+    if(window.__FBCLR)window.__FBCLR(); if(window.__FALLBACK){window.__FALLBACK=0; LV.visible=false}
     window.__BOXES=boxes.length; ST('built'); mark('boxes '+boxes.length+' failed '+(comp.failed||[]).length);
     window.__LEVEL={placements:comp.placements,instanced:comp.instancedGroups,lods:comp.lodCount,bag:comp.bag,corridor:cor.items,failed:comp.failed.concat(cor.failed),credit:CREDIT,hdri:!!env};
     // detail pass: swap the visible level up to the full models once they arrive; collisions stay as they are
