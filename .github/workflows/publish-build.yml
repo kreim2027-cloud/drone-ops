@@ -12,6 +12,17 @@ jobs:
           ls -l build.zip
           unzip -o build.zip -d .
           rm build.zip
+      - name: vendor three and its example modules so the page needs no third-party host
+        run: |
+          curl -sL -o three.tgz https://registry.npmjs.org/three/-/three-0.160.0.tgz
+          mkdir -p tv && tar xzf three.tgz -C tv
+          rm -rf assets/three && mkdir -p assets/three/examples
+          cp -r tv/package/build assets/three/
+          cp -r tv/package/examples/jsm assets/three/examples/
+          rm -rf three.tgz tv
+          test -f assets/three/build/three.module.js
+          test -f assets/three/examples/jsm/libs/basis/basis_transcoder.wasm
+          du -sh assets/three
       - run: |
           git config user.name "instinct-bot"
           git config user.email "bot@users.noreply.github.com"
