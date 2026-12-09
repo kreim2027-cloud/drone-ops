@@ -45,10 +45,17 @@ canvas{display:block;width:100%;height:100%}
 <div>④ ادخل بالدرون في الهدف: بتنفجر عليه</div>
 <div style="font-size:15px;opacity:.8">🔊 الصوت هيشتغل أول ما تدوس</div>
 <button id="go">فهمت، يلا</button></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>window.THREE||document.write('<script src="https://unpkg.com/three@0.160.0/build/three.min.js"><\/script>')</script>
-<script>window.THREE||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r160/three.min.js"><\/script>')</script>
-<script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+ "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+window.THREE = THREE;
 (()=>{
 const T=THREE,$=id=>document.getElementById(id);
 const Q=new URLSearchParams(location.search),SIM=!!Q.get('sim');
@@ -274,12 +281,12 @@ const glassM=mat(0x2b3a44,.15),tyreM=mat(0x121212,.95),rimM=mat(0x4a4f52,.5),chr
 const paint=mat(0x71804a,.75),paintD=mat(0x4d5a2b,.8),paintT=mat(0x9a8d60,.85),dark=mat(0x23261d,.9),rubber=mat(0x1b1b19,.95);
 const headM=new T.MeshBasicMaterial({color:0xfff0c0}),tailM=new T.MeshBasicMaterial({color:0xc23a28});
 function A(g,geo,m,x,y,z,rx,ry,rz){const o=new T.Mesh(geo,m);o.position.set(x,y,z);if(rx||ry||rz)o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
-const B=(x,y,z)=>new T.BoxGeometry(x,y,z),CY=(r,h,n)=>new T.CylinderGeometry(r,r,h,n||18),CO=(r,h,n)=>new T.ConeGeometry(r,h,n||18);
-function wheel(g,x,y,z,r,w,dual){const t=A(g,CY(r,r,w,16),tyreM,x,y,z,0,0,Math.PI/2);
-  A(g,CY(r*.55,r*.55,w+.06,12),rimM,x+(w/2+.02)*(x<0?-1:1),y,z,0,0,Math.PI/2);
-  A(g,CY(r*.2,r*.2,w+.1,8),dark,x+(w/2+.04)*(x<0?-1:1),y,z,0,0,Math.PI/2);
+const B=(x,y,z)=>new T.BoxGeometry(x,y,z),CY=(r,h,n)=>new T.CylinderGeometry(r,r,h,Math.max(3,Math.round(n||18))),CO=(r,h,n)=>new T.ConeGeometry(r,h,Math.max(3,Math.round(n||18)));
+function wheel(g,x,y,z,r,w,dual){const t=A(g,CY(r,w,16),tyreM,x,y,z,0,0,Math.PI/2);
+  A(g,CY(r*.55,w+.06,12),rimM,x+(w/2+.02)*(x<0?-1:1),y,z,0,0,Math.PI/2);
+  A(g,CY(r*.2,w+.1,8),dark,x+(w/2+.04)*(x<0?-1:1),y,z,0,0,Math.PI/2);
   for(let i=0;i<5;i++){const a=i/5*Math.PI*2;A(g,B(w+.05,r*.16,r*.16),rimM,x+(w/2+.03)*(x<0?-1:1),y+Math.cos(a)*r*.34,z+Math.sin(a)*r*.34)}
-  if(dual){A(g,CY(r*.92,r*.92,w*.8,16),tyreM,x+(x<0?-1:1)*(w*.95),y,z,0,0,Math.PI/2)}
+  if(dual){A(g,CY(r*.92,w*.8,16),tyreM,x+(x<0?-1:1)*(w*.95),y,z,0,0,Math.PI/2)}
   return t}
 function wheels(g,half,zs,r,w,dual){for(const z of zs)for(const s of[-1,1])wheel(g,s*half,r,z,r,w||.34,dual)}
 
