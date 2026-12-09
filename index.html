@@ -789,7 +789,10 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
   document.body.appendChild(meter);
   // decoder check: this is the one request in the decode path that used to leave the origin
   window.__DEC='pending'; window.__FAILS=window.__FAILS||[];
-  fetch('./assets/three/examples/jsm/libs/basis/basis_transcoder.js',{method:'GET'}).then(r=>{window.__DEC=r.ok?'ok':'http '+r.status}).catch(e=>{window.__DEC='fail'});
+  const decTimer=setTimeout(()=>{ if(window.__DEC==='pending') window.__DEC='timeout' },8000);
+  fetch('./assets/three/examples/jsm/libs/basis/basis_transcoder.js',{method:'GET'})
+    .then(r=>{clearTimeout(decTimer); window.__DEC=r.ok?'ok':'http '+r.status})
+    .catch(e=>{clearTimeout(decTimer); window.__DEC='fail '+((e&&e.message)||'')});
   const bytesNow=()=>{ let got=0,cur='',n=0; for(const e of performance.getEntriesByType('resource')){ if(e.name.indexOf('.glb')>=0){ got+=e.transferSize||e.encodedBodySize||0; n++; if(!e.responseEnd) cur=e.name.split('/').pop() } } return [got,cur,n] };
   const tick=()=>{
     const bar=document.getElementById('mbar'),txt=document.getElementById('mtxt'),dl=document.getElementById('dline');
@@ -801,7 +804,8 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
     const f0=fails[0]||null;
     dl.textContent='net '+(got/1048576).toFixed(2)+' MB · files '+n+(cur?(' · now '+cur):'')+
       ' · fails '+fails.length+(f0?(' ('+f0+')'):'')+
-      ' · decoder '+window.__DEC+' · lvl '+(window.__LEVEL?((window.__LEVEL.failed||[]).length?'built, '+(window.__LEVEL.failed||[]).length+' failed':'built'):'building');
+      ' · decoder '+window.__DEC+' · lvl '+(window.__LEVEL?((window.__LEVEL.failed||[]).length?'built, '+(window.__LEVEL.failed||[]).length+' failed':'built'):'building')+
+      ' · st '+(window.__STAGE||'init')+(window.__ERR?(' · ERR '+window.__ERR.slice(0,60)):'');
     if(!started)requestAnimationFrame(tick);
   };
   tick();}
@@ -983,25 +987,31 @@ loadMission();
     LV.visible=false; boxes.length=0;
     if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
     const DBG=!!Q.get('perf'), mark=(l)=>{ if(DBG)console.log('LVL '+l+' @'+Math.round(performance.now()/100)/10+'s') };
+    const ST=(x)=>{window.__STAGE=x}; window.__STAGE=window.__STAGE||'init';
+    window.addEventListener('error',e=>{ if(!window.__ERR) window.__ERR=(e.message||'error')+' @'+((e.filename||'').split('/').pop())+':'+e.lineno });
+    window.addEventListener('unhandledrejection',e=>{ if(!window.__ERR) window.__ERR='rej '+((e.reason&&(e.reason.message||e.reason))||'unknown') });
+    ST('env');
     mark('start');
     // the environment map must never gate the world: if it is slow, build without it and apply it when it lands
     let env=null; const envP=loadEnvironment(THREE,R,'./assets/').then(e=>{ if(e&&S)S.environment=e; mark('env landed'); return e }).catch(e=>{ console.warn('env fail',e&&e.message); return null });
     try{ env=await Promise.race([envP,new Promise(r=>setTimeout(()=>r(null),5000))]); if(env)S.environment=env; }catch(e){ console.warn('env fail',e&&e.message); }
     mark('env');
+    ST('ground');
     const gnd=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0x171813,roughness:0.97}));
     gnd.rotation.x=-Math.PI/2; gnd.position.y=-0.04; gnd.receiveShadow=true; S.add(gnd);
     const rd=new T.Mesh(new T.PlaneGeometry(16,340),new T.MeshStandardMaterial({color:0x101110,roughness:0.92}));
     rd.rotation.x=-Math.PI/2; rd.position.set(0,-0.02,-140); rd.receiveShadow=true; S.add(rd);
     const ZONES=(Q.get('zones')||'military').split(',');
     let comp={placements:0,instancedGroups:0,lodCount:0,bag:null,failed:[],colliders:[]};
+    ST('compound');
     if(ZONES.indexOf('military')>=0){ comp=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0},lod:'low'}); S.add(comp.group); window.__ZONEGRP=comp.group; }
     // publish the world as soon as the compound is in: the corridor streams in behind the first flight
-    mark('compound-ready');
+    mark('compound-ready'); ST('compound-done');
     for(const c of (comp.colliders||[])){ boxes.push({a:new T.Vector3(c.x-c.hw, c.y, c.z-c.hd), b:new T.Vector3(c.x+c.hw, c.y+c.h, c.z+c.hd)}) }
     window.__BOXES=boxes.length;
     if(!window.__LEVEL) window.__LEVEL={placements:comp.placements,instanced:comp.instancedGroups,lods:comp.lodCount,bag:comp.bag,corridor:[],failed:(comp.failed||[]).slice(),credit:CREDIT,hdri:!!env,partial:'compound'};
     if(ZONES.indexOf('abandoned')>=0){ const ab=await buildAbandoned({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0}}); S.add(ab.group); comp.failed=comp.failed.concat(ab.failed); comp.abandoned={placements:ab.placements,table:ab.table}; comp.colliders=(comp.colliders||[]).concat(ab.colliders); window.__ZONEGRP=ab.group; }
-    mark('compound');
+    mark('compound'); ST('corridor');
     const cor=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6,lod:'low'});
     mark('corridor');
     S.add(cor.group);
@@ -1014,7 +1024,7 @@ loadMission();
         boxes.push({a:new T.Vector3(it.x-2, 0, it.z-1), b:new T.Vector3(it.x+2, 1.6, it.z+1)});
       }
     }
-    window.__BOXES=boxes.length; mark('boxes '+boxes.length+' failed '+(comp.failed||[]).length);
+    window.__BOXES=boxes.length; ST('built'); mark('boxes '+boxes.length+' failed '+(comp.failed||[]).length);
     window.__LEVEL={placements:comp.placements,instanced:comp.instancedGroups,lods:comp.lodCount,bag:comp.bag,corridor:cor.items,failed:comp.failed.concat(cor.failed),credit:CREDIT,hdri:!!env};
     // detail pass: swap the visible level up to the full models once they arrive; collisions stay as they are
     // runs only after the first flight has begun, so it cannot starve the frame the player is waiting for
