@@ -73,7 +73,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { loadModel, mergeByMaterial } from './glb.js';
-import { buildCompound, buildCorridor, buildAbandoned, loadEnvironment, CREDIT } from './level_assets.js';
+import { buildCompound, buildCorridor, buildAbandoned, loadEnvironment, CREDIT, FILES, LOD2 } from './level_assets.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 window.THREE = THREE;
 (()=>{
@@ -711,6 +711,7 @@ function charVehicles(c){for(let ti=0;ti<vehs.length;ti++){const v=vehs[ti],rr=t
 const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};window.__D=D;window.__TG=()=>tg;window.__V=()=>vehs;
 const M={state:'out',bat:60,det:0,t:0};
 let mi=+(Q.get('m')||0),vehs=[],tg=[],spinners=[],tspd=0,sim={wp:[],i:0},aim=new T.Vector3(),fx=[],camFix=null;
+renderBrief();   // card first: fill it before any model is fetched
 const start=new T.Mesh(new T.CylinderGeometry(1.6,1.6,.05,24),new T.MeshBasicMaterial({color:0x44ff99}));start.position.set(0,.2,6);S.add(start);
 function updAim(){let x=0,y=0,z=0;for(const t of tg){x+=t.v.position.x+t.aim[0];y+=t.aim[1];z+=t.v.position.z+t.aim[2]}aim.set(x/tg.length,y/tg.length,z/tg.length)}
 function clearFx(){for(const f of fx)S.remove(f.m);fx=[];boom.intensity=0;camFix=null;shake=0;flashAmt=0;$('white').style.opacity=0;lbT.style.height=lbB.style.height='0'}
@@ -761,15 +762,31 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
   const prep=document.createElement('div');prep.id='prep';prep.textContent='جارٍ تجهيز الأصول';
   prep.style.cssText='position:fixed;left:0;right:0;top:46%;text-align:center;color:#9fe6ff;font:15px system-ui;z-index:60;text-shadow:0 0 10px #000';
   document.body.appendChild(prep);
-  const launch=()=>{prep.remove();
+  const launch=()=>{prep.remove();const m=document.getElementById('meter');if(m)m.remove();
     if(introDone){started=true;armChirp();return}introDone=true;playIntro(()=>{started=true;startMotor()})};
-  const levelReady=()=>new Promise(r=>{ if(window.__LEVEL)return r(); const t=setInterval(()=>{if(window.__LEVEL){clearInterval(t);r();}},300); });
-  const attempt=()=>{
-    Promise.all([...Object.values(VEH).map(f=>preloadVeh(f)), levelReady()])
-      .then(launch)
-      .catch(()=>{prep.textContent='جارٍ تجهيز الأصول (شبكة بطيئة)';setTimeout(attempt,2000);});
+  // the level gates the start; the target vehicles stream in behind it and can fail without stopping anything
+  const levelReady=()=>new Promise(r=>{ if(window.__LEVEL)return r(); const t=setInterval(()=>{if(window.__LEVEL){clearInterval(t);r();}},200); });
+  Object.values(VEH).forEach(f=>{ try{ preloadVeh(f).catch(()=>{}) }catch(e){} });
+  Promise.race([levelReady(), new Promise(r=>setTimeout(r,25000))]).then(launch);
+  // ---- load meter: real bytes off the wire, not a spinner
+  const meter=document.createElement('div');meter.id='meter';
+  meter.style.cssText='position:fixed;left:50%;top:44%;transform:translateX(-50%);width:76%;max-width:340px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fe6ff;z-index:60;text-align:center';
+  meter.innerHTML='<div id="mtxt">LOADING 0%</div><div style="height:4px;background:#12302a;margin-top:6px"><div id="mbar" style="height:100%;width:0;background:#4f8"></div></div>';
+  document.body.appendChild(meter);
+  const urls=[...new Set(Object.values(LOD2).map(k=>'./assets/'+FILES[k]))];
+  let total=0;
+  Promise.all(urls.map(u=>fetch(u,{method:'HEAD'}).then(r=>+r.headers.get('content-length')||0).catch(()=>0))).then(sz=>{total=sz.reduce((a,b)=>a+b,0)});
+  const tick=()=>{
+    const bar=document.getElementById('mbar'),txt=document.getElementById('mtxt');
+    if(!bar||!txt)return;
+    if(total){ let got=0; for(const e of performance.getEntriesByType('resource')){ if(e.name.indexOf('.glb')>=0) got+=e.transferSize||e.encodedBodySize||0 }
+      const done=Math.min(total,got),pct=Math.round(done/total*100);
+      bar.style.width=pct+'%';
+      txt.textContent='LOADING '+pct+'%  ·  '+(done/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB';
+    }
+    if(!started)requestAnimationFrame(tick);
   };
-  attempt();}
+  tick();}
 $('go').addEventListener('click',begin);
 const langBtn=$('lang'); if(langBtn) langBtn.addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('lang',LANG==='en'?'ar':'en');location.href=u.toString()});
 applyLang();
@@ -947,16 +964,16 @@ loadMission();
   try{
     LV.visible=false; boxes.length=0;
     if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
-    const env=await loadEnvironment(THREE,R,'./assets/'); if(env)S.environment=env;
+    let env=null; try{ env=await loadEnvironment(THREE,R,'./assets/'); if(env)S.environment=env; }catch(e){ console.warn('env fail',e&&e.message); }
     const gnd=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0x171813,roughness:0.97}));
     gnd.rotation.x=-Math.PI/2; gnd.position.y=-0.04; gnd.receiveShadow=true; S.add(gnd);
     const rd=new T.Mesh(new T.PlaneGeometry(16,340),new T.MeshStandardMaterial({color:0x101110,roughness:0.92}));
     rd.rotation.x=-Math.PI/2; rd.position.set(0,-0.02,-140); rd.receiveShadow=true; S.add(rd);
     const ZONES=(Q.get('zones')||'military').split(',');
     let comp={placements:0,instancedGroups:0,lodCount:0,bag:null,failed:[],colliders:[]};
-    if(ZONES.indexOf('military')>=0){ comp=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0}}); S.add(comp.group); window.__ZONEGRP=comp.group; }
+    if(ZONES.indexOf('military')>=0){ comp=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0},lod:'low'}); S.add(comp.group); window.__ZONEGRP=comp.group; }
     if(ZONES.indexOf('abandoned')>=0){ const ab=await buildAbandoned({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0}}); S.add(ab.group); comp.failed=comp.failed.concat(ab.failed); comp.abandoned={placements:ab.placements,table:ab.table}; comp.colliders=(comp.colliders||[]).concat(ab.colliders); window.__ZONEGRP=ab.group; }
-    const cor=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6});
+    const cor=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6,lod:'low'});
     S.add(cor.group);
     // collision rebuilt from the asset layout: every real obstacle gets a hit box
     for(const c of (comp.colliders||[])){
@@ -969,8 +986,16 @@ loadMission();
     }
     window.__BOXES=boxes.length;
     window.__LEVEL={placements:comp.placements,instanced:comp.instancedGroups,lods:comp.lodCount,bag:comp.bag,corridor:cor.items,failed:comp.failed.concat(cor.failed),credit:CREDIT,hdri:!!env};
+    // detail pass: swap the visible level up to the full models once they arrive; collisions stay as they are
+    setTimeout(async()=>{ try{
+      const hi=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0},lod:'high'});
+      if(comp.group&&comp.group.parent)S.remove(comp.group); S.add(hi.group);
+      const hc=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6,lod:'high'});
+      if(cor.group&&cor.group.parent)S.remove(cor.group); S.add(hc.group);
+      console.log('DETAIL pass done');
+    }catch(e){ console.warn('detail pass fail',e&&e.message) } },1200);
     console.log('ASSETLEVEL '+JSON.stringify(window.__LEVEL));
-  }catch(e){console.warn('asset level fail',e&&e.message)}
+  }catch(e){console.warn('asset level fail',e&&e.message); window.__LEVEL={failed:['build: '+(e&&e.message)],degraded:true};}
 })();
 if(Q.get('introtest')){introDone=true;$('how').style.display='none';playIntro(()=>{started=true})}
 if(SIM){started=true;let t=0,k=0;while(k<60*200&&(M.state==='out'||M.state==='boom')){t+=1000/60;simT=t;step(t);k++}
