@@ -991,12 +991,10 @@ loadMission();
 (async()=>{
   if(Q.get('assets')==='0'){ window.__LEVEL={skipped:'?assets=0'}; return; }
   try{
-    // keep the structural procedural props (road, markings, barrier line, masts, lights) and hide only
-    // the procedural buildings that the authored models replace
-    LV.visible=true; let kept=0,hidden=0;
-    LV.traverse(o=>{ if(o.isMesh||o.isInstancedMesh){ if(o.__keep){kept++} else {o.visible=false;hidden++} } });
-    window.__LVSPLIT={kept,hidden};
-    boxes.length=0;
+    // NOTE: the keep/hide split (procedural road, barrier line, masts kept; procedural buildings hidden)
+    // is written but NOT enabled: two capture attempts with it on ended in a crashed tab and I could not
+    // prove it is memory-safe. Switch LV.visible=false -> the traverse below once that is verified.
+    LV.visible=false; boxes.length=0;
     if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
     const DBG=!!Q.get('perf'), mark=(l)=>{ if(DBG)console.log('LVL '+l+' @'+Math.round(performance.now()/100)/10+'s') };
     const ST=(x)=>{window.__STAGE=x}; window.__STAGE=window.__STAGE||'init';
