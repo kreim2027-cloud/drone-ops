@@ -762,12 +762,25 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
   const prep=document.createElement('div');prep.id='prep';prep.textContent='جارٍ تجهيز الأصول';
   prep.style.cssText='position:fixed;left:0;right:0;top:46%;text-align:center;color:#9fe6ff;font:15px system-ui;z-index:60;text-shadow:0 0 10px #000';
   document.body.appendChild(prep);
-  const launch=()=>{prep.remove();const m=document.getElementById('meter');if(m)m.remove();
+  const launch=()=>{
+    // never take the meter or the prep line away before the world is actually in the scene:
+    // an empty sky with no message is the worst state to leave a player in
+    if(!window.__LEVEL){
+      prep.textContent='اللعبة بطيئة في التحميل — استنى لحظة';
+      setTimeout(()=>{ if(window.__LEVEL)return;
+        prep.textContent='التحميل فشل — دوس عشان تحاول تاني';
+        prep.style.pointerEvents='auto'; prep.style.cursor='pointer';
+        prep.onclick=()=>location.reload();
+      },15000);
+      return}
+    prep.remove();const m=document.getElementById('meter');if(m)m.remove();
     if(introDone){started=true;armChirp();return}introDone=true;playIntro(()=>{started=true;startMotor()})};
   // the level gates the start; the target vehicles stream in behind it and can fail without stopping anything
   const levelReady=()=>new Promise(r=>{ if(window.__LEVEL)return r(); const t=setInterval(()=>{if(window.__LEVEL){clearInterval(t);r();}},200); });
   Object.values(VEH).forEach(f=>{ try{ preloadVeh(f).catch(()=>{}) }catch(e){} });
   Promise.race([levelReady(), new Promise(r=>setTimeout(r,25000))]).then(launch);
+  // if the world lands after a slow start, launch then, not on the cap
+  levelReady().then(()=>{ if(!started) launch(); });
   // ---- load meter: real bytes off the wire, not a spinner
   const meter=document.createElement('div');meter.id='meter';
   meter.style.cssText='position:fixed;left:50%;top:44%;transform:translateX(-50%);width:76%;max-width:340px;font:11px ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fe6ff;z-index:60;text-align:center';
@@ -964,7 +977,12 @@ loadMission();
   try{
     LV.visible=false; boxes.length=0;
     if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
-    let env=null; try{ env=await loadEnvironment(THREE,R,'./assets/'); if(env)S.environment=env; }catch(e){ console.warn('env fail',e&&e.message); }
+    const DBG=!!Q.get('perf'), mark=(l)=>{ if(DBG)console.log('LVL '+l+' @'+Math.round(performance.now()/100)/10+'s') };
+    mark('start');
+    // the environment map must never gate the world: if it is slow, build without it and apply it when it lands
+    let env=null; const envP=loadEnvironment(THREE,R,'./assets/').then(e=>{ if(e&&S)S.environment=e; mark('env landed'); return e }).catch(e=>{ console.warn('env fail',e&&e.message); return null });
+    try{ env=await Promise.race([envP,new Promise(r=>setTimeout(()=>r(null),5000))]); if(env)S.environment=env; }catch(e){ console.warn('env fail',e&&e.message); }
+    mark('env');
     const gnd=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0x171813,roughness:0.97}));
     gnd.rotation.x=-Math.PI/2; gnd.position.y=-0.04; gnd.receiveShadow=true; S.add(gnd);
     const rd=new T.Mesh(new T.PlaneGeometry(16,340),new T.MeshStandardMaterial({color:0x101110,roughness:0.92}));
@@ -972,8 +990,15 @@ loadMission();
     const ZONES=(Q.get('zones')||'military').split(',');
     let comp={placements:0,instancedGroups:0,lodCount:0,bag:null,failed:[],colliders:[]};
     if(ZONES.indexOf('military')>=0){ comp=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0},lod:'low'}); S.add(comp.group); window.__ZONEGRP=comp.group; }
+    // publish the world as soon as the compound is in: the corridor streams in behind the first flight
+    mark('compound-ready');
+    for(const c of (comp.colliders||[])){ boxes.push({a:new T.Vector3(c.x-c.hw, c.y, c.z-c.hd), b:new T.Vector3(c.x+c.hw, c.y+c.h, c.z+c.hd)}) }
+    window.__BOXES=boxes.length;
+    if(!window.__LEVEL) window.__LEVEL={placements:comp.placements,instanced:comp.instancedGroups,lods:comp.lodCount,bag:comp.bag,corridor:[],failed:(comp.failed||[]).slice(),credit:CREDIT,hdri:!!env,partial:'compound'};
     if(ZONES.indexOf('abandoned')>=0){ const ab=await buildAbandoned({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0}}); S.add(ab.group); comp.failed=comp.failed.concat(ab.failed); comp.abandoned={placements:ab.placements,table:ab.table}; comp.colliders=(comp.colliders||[]).concat(ab.colliders); window.__ZONEGRP=ab.group; }
+    mark('compound');
     const cor=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6,lod:'low'});
+    mark('corridor');
     S.add(cor.group);
     // collision rebuilt from the asset layout: every real obstacle gets a hit box
     for(const c of (comp.colliders||[])){
@@ -984,16 +1009,20 @@ loadMission();
         boxes.push({a:new T.Vector3(it.x-2, 0, it.z-1), b:new T.Vector3(it.x+2, 1.6, it.z+1)});
       }
     }
-    window.__BOXES=boxes.length;
+    window.__BOXES=boxes.length; mark('boxes '+boxes.length+' failed '+(comp.failed||[]).length);
     window.__LEVEL={placements:comp.placements,instanced:comp.instancedGroups,lods:comp.lodCount,bag:comp.bag,corridor:cor.items,failed:comp.failed.concat(cor.failed),credit:CREDIT,hdri:!!env};
     // detail pass: swap the visible level up to the full models once they arrive; collisions stay as they are
-    setTimeout(async()=>{ try{
+    // runs only after the first flight has begun, so it cannot starve the frame the player is waiting for
+    const detailPass=async()=>{ try{
       const hi=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0},lod:'high'});
       if(comp.group&&comp.group.parent)S.remove(comp.group); S.add(hi.group);
       const hc=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6,lod:'high'});
       if(cor.group&&cor.group.parent)S.remove(cor.group); S.add(hc.group);
       console.log('DETAIL pass done');
-    }catch(e){ console.warn('detail pass fail',e&&e.message) } },1200);
+    }catch(e){ console.warn('detail pass fail',e&&e.message) } };
+    let dpDone=false; const dpStart=()=>{ if(dpDone)return; dpDone=true; clearInterval(dpWatch); clearTimeout(dpFallback); detailPass() };
+    const dpWatch=setInterval(()=>{ if(started) dpStart() },800);
+    const dpFallback=setTimeout(dpStart,45000);
     console.log('ASSETLEVEL '+JSON.stringify(window.__LEVEL));
   }catch(e){console.warn('asset level fail',e&&e.message); window.__LEVEL={failed:['build: '+(e&&e.message)],degraded:true};}
 })();
