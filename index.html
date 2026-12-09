@@ -789,7 +789,12 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
   document.body.appendChild(meter);
   // decoder check: this is the one request in the decode path that used to leave the origin
   window.__DEC='pending'; window.__FAILS=window.__FAILS||[];
+  const BUILD='b'+'1210-0121';
   const decTimer=setTimeout(()=>{ if(window.__DEC==='pending') window.__DEC='timeout' },8000);
+  // is any request at all getting through on this device?
+  window.__PING='pending';
+  const pingT=setTimeout(()=>{ if(window.__PING==='pending') window.__PING='timeout' },6000);
+  fetch('./index.html?ping='+Date.now(),{cache:'no-store'}).then(r=>{clearTimeout(pingT);window.__PING='ok'+r.status}).catch(e=>{clearTimeout(pingT);window.__PING='fail'});
   fetch('./assets/three/examples/jsm/libs/basis/basis_transcoder.js',{method:'GET'})
     .then(r=>{clearTimeout(decTimer); window.__DEC=r.ok?'ok':'http '+r.status})
     .catch(e=>{clearTimeout(decTimer); window.__DEC='fail '+((e&&e.message)||'')});
@@ -802,7 +807,8 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
     bar.style.width=Math.min(100,Math.round(got/1258291*100))+'%';
     const fails=(window.__FAILS||[]);
     const f0=fails[0]||null;
-    dl.textContent='net '+(got/1048576).toFixed(2)+' MB · files '+n+(cur?(' · now '+cur):'')+
+    const allReq=performance.getEntriesByType('resource').length;
+    dl.textContent=BUILD+' · req '+allReq+' · ping '+window.__PING+' · net '+(got/1048576).toFixed(2)+' MB · files '+n+(cur?(' · now '+cur):'')+
       ' · fails '+fails.length+(f0?(' ('+f0+')'):'')+
       ' · decoder '+window.__DEC+' · lvl '+(window.__LEVEL?((window.__LEVEL.failed||[]).length?'built, '+(window.__LEVEL.failed||[]).length+' failed':'built'):'building')+
       ' · st '+(window.__STAGE||'init')+(window.__ERR?(' · ERR '+window.__ERR.slice(0,60)):'');
