@@ -724,7 +724,7 @@ function loadMission(){
     if(INST[k]){const r=INST[k]();v=r.g;bx=r.bx;aimL=r.aim;ringR=r.ring;rad=r.rad;off=r.off;if(v.userData.spin)spinners.push(v.userData.spin)}
     else{v=mkVeh(k);const d=DIM[k];bx=[[-d[0]/2,0,-d[2]/2,d[0]/2,d[1],d[2]/2]];aimL=[0,1,0];ringR=d[3];rad=11}
     v.position.set(x,0,z);v.visible=true;S.add(v);vehs.push(v);tg.push({v,bx,aim:aimL,rad,off});skin(v,k);
-    const ring=new T.Mesh(new T.TorusGeometry(ringR,.14,6,40),new T.MeshBasicMaterial({color:0xff9a1c,fog:false}));ring.rotation.x=Math.PI/2;ring.position.set(0,.3,0);v.add(ring);v.userData.ring=ring}
+    const ring=new T.Mesh(new T.TorusGeometry(ringR,.14,6,40),new T.MeshBasicMaterial({color:0xff9a1c,fog:false}));ring.rotation.x=Math.PI/2;ring.position.set(0,.3,0);ring.__isModel=true;v.add(ring);v.userData.ring=ring}
 
   tspd=m.spd;updAim();
   if(INST[m.tg[0][0]]){const tx=m.tg[0][1],tz=m.tg[0][2];WP[mi]=[[0,6,-60],[tx*.4,15,tz+80],[tx,15,tz+28]]}
@@ -1037,9 +1037,12 @@ loadMission();
     // runs only after the first flight has begun, so it cannot starve the frame the player is waiting for
     const detailPass=async()=>{ try{
       const hi=await buildCompound({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,at:{x:0,z:0},lod:'high'});
-      if(comp.group&&comp.group.parent)S.remove(comp.group); S.add(hi.group);
+      const okHi=(hi.failed||[]).length===0&&(hi.group.children||[]).length>=(comp.group?comp.group.children.length:0);
+      if(okHi){ if(comp.group&&comp.group.parent)S.remove(comp.group); S.add(hi.group); console.log('DETAIL swapped',hi.group.children.length) }
+      else console.warn('DETAIL skipped, keeping the low-detail world: failed '+((hi.failed||[]).length));
       const hc=await buildCorridor({THREE:T,loadModel,mergeByMaterial,base:'./assets/',renderer:R,length:300,startZ:6,lod:'high'});
-      if(cor.group&&cor.group.parent)S.remove(cor.group); S.add(hc.group);
+      if((hc.failed||[]).length===0){ if(cor.group&&cor.group.parent)S.remove(cor.group); S.add(hc.group) }
+      else console.warn('DETAIL corridor skipped: failed '+((hc.failed||[]).length));
       console.log('DETAIL pass done');
     }catch(e){ console.warn('detail pass fail',e&&e.message) } };
     let dpDone=false; const dpStart=()=>{ if(dpDone)return; dpDone=true; clearInterval(dpWatch); clearTimeout(dpFallback); detailPass() };
