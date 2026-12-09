@@ -338,6 +338,7 @@ function skin(v,k){
   Object.values(VEH).forEach(f=>preloadVeh(f).catch(()=>{}));
 })(0);
 window.__skin=(v,k)=>skin(v,k);window.__VEH=VEH;
+window.__TGT=()=>tg.map(t=>({parent:t.v.parent?t.v.parent.type:'none',vis:t.v.visible,ancVis:t.v.parent?t.v.parent.visible:null,children:t.v.children.length,world:(t.v.parent&&t.v.parent.visible&&t.v.visible)}));
 function mkVeh(kind){const g=new T.Group();
   if(kind==='cargo'){
     A(g,B(2.0,.3,8.6),dark,0,.85,.2);                              // chassis
@@ -722,7 +723,7 @@ function loadMission(){
   vehs=[];tg=[];spinners=[];for(const [k,x,z] of m.tg){let v,bx,aimL,ringR,rad,off=[[0,0]];
     if(INST[k]){const r=INST[k]();v=r.g;bx=r.bx;aimL=r.aim;ringR=r.ring;rad=r.rad;off=r.off;if(v.userData.spin)spinners.push(v.userData.spin)}
     else{v=mkVeh(k);const d=DIM[k];bx=[[-d[0]/2,0,-d[2]/2,d[0]/2,d[1],d[2]/2]];aimL=[0,1,0];ringR=d[3];rad=11}
-    v.position.set(x,0,z);LV.add(v);vehs.push(v);tg.push({v,bx,aim:aimL,rad,off});skin(v,k);
+    v.position.set(x,0,z);v.visible=true;S.add(v);vehs.push(v);tg.push({v,bx,aim:aimL,rad,off});skin(v,k);
     const ring=new T.Mesh(new T.TorusGeometry(ringR,.14,6,40),new T.MeshBasicMaterial({color:0xff9a1c,fog:false}));ring.rotation.x=Math.PI/2;ring.position.set(0,.3,0);v.add(ring);v.userData.ring=ring}
 
   tspd=m.spd;updAim();
