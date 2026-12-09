@@ -26,6 +26,7 @@ export const FILES = {
   util:'military-utility-vehicle__lod1-0b2d3282.glb',
   c130:'military-transport__lod1-4ba14d8f.glb', c1302:'military-transport__lod2-82404883.glb'
 };
+const pickKey = (k, lod) => (lod === 'low' && LOD2[k]) ? LOD2[k] : k;
 export const LOD2 = { hangar:'hangar2', tower:'tower2', mbt:'mbt2', ifv:'ifv2', truck:'truck2', c130:'c1302' };
 export const CREDIT = '3D models: tevy.dev (CC0 1.0). Sandbags by James White, CC-BY 2.0. Radar dish CC-BY.';
 
@@ -66,9 +67,12 @@ export async function buildCompound(opts) {
   const M = {};
   const failed = [];
   // load every model at once: sequential awaits made the level take minutes on a slow device
+  const __cache=new Map();
   await Promise.all(Object.keys(FILES).map(async (k) => {
     try {
-      const m = await loadModel(base + FILES[k], opts.renderer);
+      const __fn=FILES[pickKey(k, opts.lod)];
+      if(!__cache.has(__fn))__cache.set(__fn,loadModel(base+__fn, opts.renderer));
+      const m = await __cache.get(__fn);
       m.scene.traverse(n => { if (n.isMesh && n.material && !Array.isArray(n.material)) n.material.envMapIntensity = 0.45; });
       m.scene.updateMatrixWorld(true);
       const mm = mergeByMaterial(m.scene, []);
@@ -218,12 +222,15 @@ export async function buildCorridor(opts) {
   const railW = opts.railHalfWidth == null ? 60 : opts.railHalfWidth;
   const z0 = opts.startZ == null ? 0 : opts.startZ;
 
-  const need = ['fence', 'lamp', 'barrier', 'wall', 'barricade'];
+  const need = ['fence', 'lamp', 'barrier', 'wall', 'barricade'].map(k => pickKey(k, opts.lod));
   const M = {};
   const failed = [];
+  const __cache2=new Map();
   await Promise.all(need.map(async (k) => {
     try {
-      const m = await loadModel(base + FILES[k], opts.renderer);
+      const __fn2=FILES[pickKey(k, opts.lod)];
+      if(!__cache2.has(__fn2))__cache2.set(__fn2,loadModel(base+__fn2, opts.renderer));
+      const m = await __cache2.get(__fn2);
       m.scene.traverse(n => { if (n.isMesh && n.material && !Array.isArray(n.material)) n.material.envMapIntensity = 0.45; });
       m.scene.updateMatrixWorld(true);
       const mm = mergeByMaterial(m.scene, []);
@@ -312,12 +319,12 @@ export async function buildAbandoned(opts) {
   const base = opts.base || './assets/';
   const at = opts.at || { x: 0, z: 0 };
   const P = abandonedTable();
-  const need = [...new Set(P.map(p => p.k))];
+  const need = [...new Set(P.map(p => pickKey(p.k, opts.lod)))];
   const M = {};
   const failed = [];
   await Promise.all(need.map(async (k) => {
     try {
-      const m = await loadModel(base + FILES[k], opts.renderer);
+      const m = await loadModel(base + FILES[pickKey(k, opts.lod)], opts.renderer);
       m.scene.traverse(n => { if (n.isMesh && n.material && !Array.isArray(n.material)) n.material.envMapIntensity = 0.45; });
       m.scene.updateMatrixWorld(true);
       const mm = mergeByMaterial(m.scene, []);
