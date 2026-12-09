@@ -52,8 +52,8 @@ function hall(zs,ze,xc,w,h){const x0=xc-w/2,x1=xc+w/2;
   box(x0-1,-1,ze,x1+1,0,zs,matF);box(x0-1,h,ze,x1+1,h+1,zs,matW);box(x0-1,0,ze,x0,h,zs);box(x1,0,ze,x1+1,h,zs);}
 function lamps(zs,ze,h,gap){for(let z=zs;z>ze;z-=gap){const l=new T.Mesh(new T.BoxGeometry(.8,.1,.8),matL);l.position.set(0,h-.05,z);LV.add(l)}}
 const lights=[]; // searchlights
-function searchlight(x,y,z,rate,amp,phase,axis){
-  const len=15,ang=.42,cone=new T.Mesh(new T.ConeGeometry(Math.tan(ang)*len,len,20,1,true),
+function searchlight(x,y,z,rate,amp,phase,axis,angIn){
+  const len=15,ang=angIn||.5,cone=new T.Mesh(new T.ConeGeometry(Math.tan(ang)*len,len,20,1,true),
    new T.MeshBasicMaterial({color:0xfff2a0,transparent:true,opacity:.13,side:T.DoubleSide,depthWrite:false}));
   cone.geometry.translate(0,-len/2,0); // apex at origin, pointing -Y
   const g=new T.Group();g.add(cone);g.position.set(x,y,z);LV.add(g);
@@ -66,7 +66,7 @@ const LEVELS=[
   hall(-60,-100,0,6,4.5);
   for(let i=0;i<4;i++){const z=-66-i*9;box(-3,3,z-.4,3,4.5,z+.4,matC);}
   hall(-100,-140,0,7,5);box(-10,-1,-141,10,8,-140,matW);lamps(-4,-140,5.5,12);
-  searchlight(0,5.8,-30,.9,1,0,'x');
+  searchlight(0,4.8,-32,.8,1.1,0,'x');searchlight(0,4.8,-85,1,1.1,2,'x');
   return{wp:[[0,3,-55],[0,2.2,-95],[0,2.5,-130]],target:[0,.05,-132]};},
  function(){ // M2: narrower, slalom baffles, two lights
   hall(0,-140,0,6,4.5);
@@ -79,13 +79,13 @@ const LEVELS=[
  function(){ // M3: tight slalom with ceiling and floor gates, three fast lights
   hall(0,-140,0,5,4);
   for(let i=0;i<10;i++){const z=-10-i*12.5,k=i%3; // gap position: low, side-left, high
-    if(k==0){box(-2.5,1.6,z-.5,2.5,4,z+.5,matW);box(-2.5,0,z-.5,-.8,1.6,z+.5,matW);box(.8,0,z-.5,2.5,1.6,z+.5,matW);} // low slot center
+    if(k==0){box(-2.5,2.1,z-.5,2.5,4,z+.5,matW);box(-2.5,0,z-.5,-1.1,2.1,z+.5,matW);box(1.1,0,z-.5,2.5,2.1,z+.5,matW);} // low slot center
     else if(k==1){box(-2.5,0,z-.5,.2,4,z+.5,matW);} // blocks left, pass right
-    else{box(-2.5,0,z-.5,2.5,2.4,z+.5,matW);} // pass high
+    else{box(-2.5,0,z-.5,2.5,2.1,z+.5,matW);} // pass high
   }
   box(-10,-1,-141,10,8,-140,matW);lamps(-4,-140,4,12);
   searchlight(0,3.8,-35,1.8,.9,0,"x");searchlight(0,3.8,-75,1.6,1,1.5,'x');searchlight(0,3.8,-110,2,1,3,'x');
-  const wp=[];for(let i=0;i<10;i++){const z=-10-i*12.5,k=i%3;wp.push([k==1?1.4:0,k==0?.8:k==2?3.2:2,z]);}
+  const wp=[];for(let i=0;i<10;i++){const z=-10-i*12.5,k=i%3;wp.push([k==1?1.4:0,k==0?1:k==2?3.05:2,z]);}
   return{wp:wp.concat([[0,2.2,-130]]),target:[0,.05,-132]};}
 ];
 
@@ -123,9 +123,9 @@ let brief='',briefT=0;
 // ---------- hud
 const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#000b;font-size:26px;text-align:center;z-index:4;pointer-events:auto;padding:20px';document.body.appendChild(ov);
 const feed=document.createElement('div');feed.style.cssText='position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#0002 2px 3px);box-shadow:inset 0 0 90px #000a';document.body.appendChild(feed);
-const tag=document.createElement('div');tag.style.cssText='position:fixed;top:44px;left:50%;transform:translateX(-50%);font:13px monospace;color:#8fc;direction:rtl;text-align:center;width:90%;pointer-events:none';document.body.appendChild(tag);
-const det=document.createElement('div');det.style.cssText='position:fixed;top:26px;left:12px;width:110px;height:10px;border:1px solid #fc6;pointer-events:none;direction:ltr';det.innerHTML='<div style="height:100%;width:0;background:#fc6"></div>';document.body.appendChild(det);
-function endMission(win,why){if(M.state!=='out')return;M.state=win?'won':'lost';const last=mi>=MISSIONS.length-1;ov.style.display='flex';
+const tag=document.createElement('div');tag.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);font:13px monospace;color:#8fc;direction:rtl;text-align:center;width:90%;pointer-events:none';document.body.appendChild(tag);
+const det=document.createElement('div');det.style.cssText='position:fixed;top:40px;left:12px;width:110px;height:10px;border:1px solid #fc6;pointer-events:none;direction:ltr';det.innerHTML='<div style="height:100%;width:0;background:#fc6"></div><div style="position:absolute;top:12px;left:0;font:11px monospace;color:#fc6">DETECT</div>';document.body.appendChild(det);
+function endMission(win,why){if(M.state!=='out')return;if(AC&&det_g)det_g.gain.value=0;if(win){tone(440,660,.25,.2);setTimeout(()=>tone(660,880,.35,.2),250)}else{tone(300,90,.7,.25);noiseBurst(.3,.5,500)}M.state=win?'won':'lost';const last=mi>=MISSIONS.length-1;ov.style.display='flex';
   ov.innerHTML='<div>'+(win?(last?'خلصت كل المهمات':'المهمة نجحت'):'المهمة فشلت')+'</div><div style="font-size:18px">'+why+'</div><button id="rt" style="font-size:22px;padding:12px 28px;border-radius:28px;border:2px solid #8fc;background:#1c3;color:#031">'+(win&&!last?'المهمة الجاية':'حاول تاني')+'</button>';
   $('rt').onclick=()=>{if(win&&!last)mi++;ov.style.display='none';loadMission()};}
 
@@ -152,7 +152,7 @@ function collide(){let worst=0;
       n.set(k==0?-1:k==1?1:0,k==2?-1:k==3?1:0,k==4?-1:k==5?1:0);D.p.addScaledVector(n,o[k]+D.r);}
     else{const d=Math.sqrt(d2);n.set(dx/d,dy/d,dz/d);D.p.addScaledVector(n,D.r-d);}
     const vn=D.v.dot(n);if(vn<0){D.v.addScaledVector(n,-vn);worst=Math.max(worst,-vn);}}
-  if(worst>5){const dmg=(worst-5)*4;D.hull=Math.max(0,D.hull-dmg);flash=Math.min(.6,dmg/30);D.v.multiplyScalar(.8);if(D.hull<=0){D.dead=1.2;endMission(false,'الدرون اتدمرت')}}}
+  if(worst>5){const dmg=(worst-5)*4;D.hull=Math.max(0,D.hull-dmg);flash=Math.min(.6,dmg/30);noiseBurst(Math.min(.5,.15+dmg/40),.25,700);D.v.multiplyScalar(.8);if(D.hull<=0){D.dead=1.2;endMission(false,'الدرون اتدمرت')}}}
 let flash=0;const fl=$('flash');
 function detect(t,dt){let lit=false;
   for(const L of lights){
@@ -161,9 +161,24 @@ function detect(t,dt){let lit=false;
     L.g.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),L.dir);
     tmp.set(D.p.x-L.x,D.p.y-L.y,D.p.z-L.z);const d=tmp.length();
     if(d<L.len&&tmp.normalize().angleTo(L.dir)<L.ang)lit=true;}
-  M.det=Math.max(0,Math.min(1,M.det+(lit?dt*.9:-dt*.2)));
+  M.det=Math.max(0,Math.min(1,M.det+(lit?dt*1.1:-dt*.22)));
   det.firstChild.style.width=(M.det*100)+'%';
   if(M.det>=1)endMission(false,'اتكشفت');}
+
+// ---------- sound (synthesised, starts on first touch)
+let AC=null,hum,humG,humF,det_o,det_g;
+function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return}
+  humG=AC.createGain();humG.gain.value=.0;humF=AC.createBiquadFilter();humF.type='lowpass';humF.frequency.value=900;
+  hum=AC.createOscillator();hum.type='sawtooth';hum.frequency.value=90;const h2=AC.createOscillator();h2.type='square';h2.frequency.value=181;const g2=AC.createGain();g2.gain.value=.3;
+  hum.connect(humF);h2.connect(g2);g2.connect(humF);humF.connect(humG);humG.connect(AC.destination);hum.start();h2.start();hum.h2=h2;
+  det_o=AC.createOscillator();det_o.type='sine';det_o.frequency.value=880;det_g=AC.createGain();det_g.gain.value=0;det_o.connect(det_g);det_g.connect(AC.destination);det_o.start();
+  humG.gain.setTargetAtTime(.06,AC.currentTime,.3);}
+function noiseBurst(vol,dur,f){if(!AC)return;const b=AC.createBuffer(1,AC.sampleRate*dur,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const s=AC.createBufferSource();s.buffer=b;const fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=f;const g=AC.createGain();g.gain.value=vol;s.connect(fl);fl.connect(g);g.connect(AC.destination);s.start();}
+function tone(f0,f1,dur,vol){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.setValueAtTime(f0,AC.currentTime);o.frequency.linearRampToValueAtTime(f1,AC.currentTime+dur);g.gain.setValueAtTime(vol,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+dur);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+dur);}
+function soundTick(sp,boost,detv,t){if(!AC)return;const f=70+sp*7+(boost?25:0);hum.frequency.setTargetAtTime(f,AC.currentTime,.1);hum.h2.frequency.setTargetAtTime(f*2.01,AC.currentTime,.1);humF.frequency.setTargetAtTime(500+sp*60,AC.currentTime,.1);
+  const rate=2+detv*8,on=detv>.02&&(t*rate%1)<.25;det_g.gain.setTargetAtTime(on?.05+detv*.05:0,AC.currentTime,.01);det_o.frequency.setTargetAtTime(700+detv*500,AC.currentTime,.05);}
+addEventListener('pointerdown',initAudio);addEventListener('keydown',initAudio);
 // ---------- loop
 let last=0,simT=0,fovT=70;
 function autopilot(){
@@ -192,7 +207,7 @@ function step(t){
       if(!M.obj&&D.p.distanceTo(aim)<MISSIONS[mi].hit+1){M.obj=true;objM.visible=false;}
       if(M.obj&&D.p.distanceTo(base.position)<3&&D.v.length()<12)endMission(true,'رجعت بالدرون قبل ما البطارية تخلص');
       else if(M.bat<=0)endMission(false,'البطارية خلصت والدرون وقعت');
-      detect(t/1000,dt);}
+      detect(t/1000,dt);if(!SIM)soundTick(D.v.length(),bo,M.det,t/1000);}
   }
   const sp=D.v.length();
   cam.position.copy(D.p);cam.rotation.set(D.pitch,D.yaw,D.roll*.6,'YXZ');
