@@ -100,13 +100,14 @@ export async function buildCompound(opts) {
   for (let z = -70; z <= 30; z += fw) { put('fence', -60, 0, z, Math.PI / 2); put('fence', 60, 0, z, -Math.PI / 2); }
   put('tower', 13, 0, 24, 0); put('tower', -13, 0, 24, Math.PI);
   put('barricade', -4, 0, 29, 0.05); put('barricade', 4, 0, 29, -0.05);
-  put('hangar', -34, 0.03, -42, 0.22); put('hangar', 14, 0.03, -54, Math.PI * 0.94);
+  put('hangar', -34, 0.03, -42, 0.22); put('hangar', 30, 0.03, -54, Math.PI * 0.94);
   put('gas', 38, 0, -20, 0, 0.36); put('gas', 38, 0, -6, 0, 0.36); put('gas', 38, 0, 8, 0, 0.36);
   put('cont', -42, 0, 8, 0); put('cont', -42, 0, -4, 0); put('cont', -28, 0, 12, 0.42);
   put('c130', -34, 0, -10, 0.35);
   for (let z = -64; z < 24; z += 24) { put('lamp', -9, 0, z, 0); put('lamp', 9, 0, z + 12, Math.PI); }
   for (let z = -60; z < 20; z += 20) { put('barrier', -9.5, 0, z, 0); put('barrier', 9.5, 0, z + 10, 0); }
-  put('mbt', -2, 0, -32, 0.2); put('ifv', -6, 0, -18, 0.1); put('truck', 5, 0, -26, -0.15); put('util', 6, 0, -13, 0.3);
+  // the flight lane from the spawn to the street is kept clear: parked vehicles sit off it
+  put('mbt', -19, 0, -32, 0.2); put('ifv', -19, 0, -18, 0.1); put('truck', 20, 0, -26, -0.15); put('util', 21, 0, -13, 0.3);
   for (let i = 0; i < 6; i++) put('can', -14 + i * 0.9, 0, 20 + ((i % 2) * 0.8), 0);
   for (let i = 0; i < 5; i++) put('barrel', 15 + i * 1.2, 0, 17, 0);
   for (let i = 0; i < 10; i++) put('wall', -24 + i * 3.05, 0, 22, 0);
