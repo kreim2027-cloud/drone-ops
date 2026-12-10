@@ -998,7 +998,7 @@ function liftDark(){
       const c=m.color,l=.299*c.r+.587*c.g+.114*c.b;
       const nm=m.clone();
       if(m.map){nm.emissiveMap=m.map;nm.emissive=new T.Color(0x6b6b6b);nm.emissiveIntensity=.5;nm.needsUpdate=true;n++}
-      else if(l<0.12){nm.color.setRGB(Math.min(1,c.r*.55+0.13),Math.min(1,c.g*.55+0.13),Math.min(1,c.b*.55+0.14));n++}
+      else if(l<0.34){nm.color.copy(c).multiplyScalar(1.75);n++}
       if(Array.isArray(o.material))o.material[i]=nm;else o.material=nm;
     }
   });
