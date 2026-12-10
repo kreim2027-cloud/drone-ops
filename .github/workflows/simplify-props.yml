@@ -1,0 +1,38 @@
+name: simplify-props
+# Cuts triangles on the two models that carry most of the scene: the street light (34 instances,
+# 6,977 triangles each) and the corrugated fence (124 instances). Pushes to a branch only; main is
+# untouched until someone decides the reduced geometry is acceptable.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  simplify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i -g @gltf-transform/cli@4
+      - name: simplify heavy repeated props
+        run: |
+          set -euo pipefail
+          f1=assets/highway-street-light__lod1-f2c52f0f.glb
+          f2=assets/corrugated-sheet-barricade-fence__lod1-00a5d8e5.glb
+          before=$(du -cb assets/*.glb | tail -1 | cut -f1)
+          gltf-transform simplify "$f1" /tmp/a1.glb --ratio 0.06 --error 0.01
+          gltf-transform meshopt /tmp/a1.glb /tmp/a2.glb --level high
+          mv /tmp/a2.glb "$f1"
+          gltf-transform simplify "$f2" /tmp/b1.glb --ratio 0.2 --error 0.01
+          gltf-transform meshopt /tmp/b1.glb /tmp/b2.glb --level high
+          mv /tmp/b2.glb "$f2"
+          after=$(du -cb assets/*.glb | tail -1 | cut -f1)
+          echo "models before=$before after=$after"
+          du -sh assets
+      - name: push branch
+        run: |
+          set -euo pipefail
+          git config user.name instinct-bot
+          git config user.email bot@users.noreply.github.com
+          git checkout -B perf-geometry
+          git add -A assets
+          git commit -m "perf: simplify street light and fence geometry (branch only)" || echo "nothing to commit"
+          git push -f origin perf-geometry
