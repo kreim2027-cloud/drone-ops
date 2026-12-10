@@ -752,6 +752,7 @@ function endMission(win,why){if(M.state!=='out')return;stopMotor();
 
 // ---------- input (same scheme as before: floating stick + boost/brake)
 let stick=null,ix=0,iy=0;const st=$('stick'),kn=$('knob');
+window.__input=(x,y)=>{ix=Math.max(-1,Math.min(1,+x||0));iy=Math.max(-1,Math.min(1,+y||0));};window.__in=()=>({ix:+ix.toFixed(2),iy:+iy.toFixed(2)});
 canvas.addEventListener('pointerdown',e=>{if(stick!==null)return;stick={id:e.pointerId,x:e.clientX,y:e.clientY};st.style.display='block';st.style.left=e.clientX+'px';st.style.top=e.clientY+'px';});
 addEventListener('pointermove',e=>{if(!stick||e.pointerId!==stick.id)return;let dx=e.clientX-stick.x,dy=e.clientY-stick.y,l=Math.hypot(dx,dy),m=60;if(l>m){dx*=m/l;dy*=m/l}ix=dx/m;iy=dy/m;kn.style.transform=`translate(${dx}px,${dy}px)`;});
 function up(e){if(stick&&e.pointerId===stick.id){stick=null;ix=iy=0;st.style.display='none';kn.style.transform=''}}
