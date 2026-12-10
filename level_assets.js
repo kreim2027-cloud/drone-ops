@@ -26,7 +26,16 @@ export const FILES = {
   util:'military-utility-vehicle__lod1-0b2d3282.glb',
   c130:'military-transport__lod1-4ba14d8f.glb', c1302:'military-transport__lod2-82404883.glb'
 };
-const pickKey = (k, lod) => (lod === 'low' && LOD2[k]) ? LOD2[k] : k;
+// one fetch per file for the whole app: the compound, the corridor and the vehicle
+// preload all ask for the same .glb, and separate caches made the phone download it twice.
+const LOADCACHE = new Map();
+export function loadOnce(loadModel, url, renderer) {
+  if (!LOADCACHE.has(url)) LOADCACHE.set(url, loadModel(url, renderer));
+  return LOADCACHE.get(url);
+}
+// LOD2 files are no longer fetched: at phone distance the swap was invisible and cost
+// 7 extra requests and their bytes. LOD1 is used everywhere.
+const pickKey = (k) => k;
 export const LOD2 = { hangar:'hangar2', tower:'tower2', mbt:'mbt2', ifv:'ifv2', truck:'truck2', c130:'c1302' };
 export const CREDIT = '3D models: tevy.dev (CC0 1.0). Sandbags by James White, CC-BY 2.0. Radar dish CC-BY.';
 
@@ -71,8 +80,7 @@ export async function buildCompound(opts) {
   await Promise.all(Object.keys(FILES).map(async (k) => {
     try {
       const __fn=FILES[pickKey(k, opts.lod)];
-      if(!__cache.has(__fn))__cache.set(__fn,loadModel(base+__fn, opts.renderer));
-      const m = await __cache.get(__fn);
+      const m = await loadOnce(loadModel, base+__fn, opts.renderer);
       m.scene.traverse(n => { if (n.isMesh && n.material && !Array.isArray(n.material)) n.material.envMapIntensity = 0.45; });
       m.scene.updateMatrixWorld(true);
       const mm = mergeByMaterial(m.scene, []);
@@ -229,8 +237,7 @@ export async function buildCorridor(opts) {
   await Promise.all(need.map(async (k) => {
     try {
       const __fn2=FILES[pickKey(k, opts.lod)];
-      if(!__cache2.has(__fn2))__cache2.set(__fn2,loadModel(base+__fn2, opts.renderer));
-      const m = await __cache2.get(__fn2);
+      const m = await loadOnce(loadModel, base+__fn2, opts.renderer);
       m.scene.traverse(n => { if (n.isMesh && n.material && !Array.isArray(n.material)) n.material.envMapIntensity = 0.45; });
       m.scene.updateMatrixWorld(true);
       const mm = mergeByMaterial(m.scene, []);
@@ -324,7 +331,7 @@ export async function buildAbandoned(opts) {
   const failed = [];
   await Promise.all(need.map(async (k) => {
     try {
-      const m = await loadModel(base + FILES[pickKey(k, opts.lod)], opts.renderer);
+      const m = await loadOnce(loadModel, base + FILES[pickKey(k, opts.lod)], opts.renderer);
       m.scene.traverse(n => { if (n.isMesh && n.material && !Array.isArray(n.material)) n.material.envMapIntensity = 0.45; });
       m.scene.updateMatrixWorld(true);
       const mm = mergeByMaterial(m.scene, []);
