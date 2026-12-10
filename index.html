@@ -82,17 +82,18 @@ const Q=new URLSearchParams(location.search),SIM=!!Q.get('sim');
 const canvas=$('c'),R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
-R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.35;
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.52;
 if(T.SRGBColorSpace)R.outputColorSpace=T.SRGBColorSpace;
-const S=new T.Scene();S.fog=new T.FogExp2(0x28303f,0.0058);
-const cam=new T.PerspectiveCamera(70,1,0.1,700);S.add(cam);
+const S=new T.Scene();S.fog=new T.FogExp2(0x3d4c66,0.0040);
+const cam=new T.PerspectiveCamera(70,1,0.1,700);S.add(cam);const camPos=new T.Vector3(0,7,26),camWant=new T.Vector3();
 function rs(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
 
 // ---------- sky dome, stars, moon
 function skyTex(){const c=document.createElement('canvas');c.width=4;c.height=256;const g=c.getContext('2d');
   const gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#05080f');gr.addColorStop(.35,'#0d1626');gr.addColorStop(.62,'#1d2a3e');gr.addColorStop(.8,'#3c4256');
-  gr.addColorStop(.92,'#6b5f4c');gr.addColorStop(1,'#7d6b4e');g.fillStyle=gr;g.fillRect(0,0,4,256);
+  gr.addColorStop(0,'#0d1c38');gr.addColorStop(.22,'#22406b');gr.addColorStop(.38,'#4a6f9c');
+  gr.addColorStop(.47,'#9aa4b4');gr.addColorStop(.5,'#d79a63');gr.addColorStop(.56,'#efbd80');gr.addColorStop(1,'#f6d6a4');
+  g.fillStyle=gr;g.fillRect(0,0,4,256);
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
 const sky=new T.Mesh(new T.SphereGeometry(460,24,18),new T.MeshBasicMaterial({map:skyTex(),side:T.BackSide,fog:false,depthWrite:false}));
 S.add(sky);
@@ -100,14 +101,14 @@ S.add(sky);
   for(let i=0;i<n;i++){const a=r()*Math.PI*2,e=Math.asin(r()*.92+.06),d=430;
     pos[i*3]=Math.cos(a)*Math.cos(e)*d;pos[i*3+1]=Math.sin(e)*d;pos[i*3+2]=Math.sin(a)*Math.cos(e)*d}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));
-  S.add(new T.Points(g,new T.PointsMaterial({color:0xcddcff,size:1.5,sizeAttenuation:true,fog:false,transparent:true,opacity:.85})))}
+  S.add(new T.Points(g,new T.PointsMaterial({color:0xcddcff,size:1.5,sizeAttenuation:true,fog:false,transparent:true,opacity:.45})))}
 const moon=new T.Mesh(new T.SphereGeometry(7,16,12),new T.MeshBasicMaterial({color:0xf4f2e2,fog:false}));
 moon.position.set(-180,150,-260);S.add(moon);
 
 // ---------- lights
-S.add(new T.HemisphereLight(0x4a6690,0x3f3320,2.15));
-const sun=new T.DirectionalLight(0xa8c0e8,1.45)
-const fill=new T.DirectionalLight(0xbfd0e8,.5);fill.position.set(34,28,-46);S.add(fill);sun.position.set(-46,74,34);sun.castShadow=true;
+S.add(new T.HemisphereLight(0x9fc0e8,0x6a563c,2.75));
+const sun=new T.DirectionalLight(0xffd9a4,2.75)
+const fill=new T.DirectionalLight(0xa8bcd8,.45);fill.position.set(34,28,-46);S.add(fill);sun.position.set(-46,74,34);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-52;sun.shadow.camera.right=52;sun.shadow.camera.top=52;sun.shadow.camera.bottom=-52;
 sun.shadow.camera.near=1;sun.shadow.camera.far=240;sun.shadow.bias=-.0009;sun.shadow.normalBias=.6;S.add(sun);S.add(sun.target);
 const boom=new T.PointLight(0xffa444,0,80,2);S.add(boom);
@@ -979,8 +980,14 @@ function step(t){
     cam.position.set(camFix.look.x+lat,camFix.look.y+8.2+M.t*1.6,camFix.look.z+rad);
     cam.lookAt(camFix.look);cam.rotateZ(Math.sin(M.t*1.6)*.025);
     if(shake>0){cam.position.x+=(Math.random()-.5)*shake*1.6;cam.position.y+=(Math.random()-.5)*shake*1.6}}}
-  else{cam.position.copy(D.p);cam.rotation.set(D.pitch,D.yaw,D.roll*.6,'YXZ');
-    if(shake>0){cam.position.x+=(Math.random()-.5)*shake*.8;cam.position.y+=(Math.random()-.5)*shake*.8;cam.rotation.z+=(Math.random()-.5)*shake*.1}}
+  else{const back=12,up=4.4,fx=-Math.sin(D.yaw),fz=-Math.cos(D.yaw);
+    camWant.set(D.p.x-fx*back,D.p.y+up,D.p.z-fz*back);
+    const k=Math.min(1,3.4*dt);camPos.lerp(camWant,k);
+    if(camPos.y<1.6)camPos.y=1.6;
+    cam.position.copy(camPos);
+    if(shake>0){cam.position.x+=(Math.random()-.5)*shake*.8;cam.position.y+=(Math.random()-.5)*shake*.8}
+    cam.lookAt(D.p.x+fx*9,D.p.y+1.1,D.p.z+fz*9);
+    cam.rotateZ(D.roll*.35)}
   fovT+=((62+sp*1.6)-fovT)*Math.min(1,4*dt);cam.fov=cine?62+Math.max(0,7-M.t*9):fovT;cam.updateProjectionMatrix();
   start.visible=M.state==='out'&&D.p.distanceTo(start.position)<40;
   for(const v of vehs){const bl=v.userData.beam;if(bl&&bl.visible)bl.material.opacity=.3+.15*Math.sin(t/200)}
@@ -1055,9 +1062,19 @@ loadMission();
     try{ env=await Promise.race([envP,new Promise(r=>setTimeout(()=>r(null),5000))]); if(env)S.environment=env; }catch(e){ console.warn('env fail',e&&e.message); }
     mark('env');
     ST('ground');
-    const gnd=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0x171813,roughness:0.97,side:T.DoubleSide}));
+    function surfTex(base,spec,dash){const c=cv(128,512),g=c.getContext('2d');
+      g.fillStyle=base;g.fillRect(0,0,128,512);
+      const rr=rng(91);for(let i=0;i<2600;i++){const x=rr()*128,y=rr()*512,v=Math.floor(rr()*26)-13;
+        g.fillStyle='rgba('+(120+v)+','+(118+v)+','+(112+v)+',0.10)';g.fillRect(x,y,2+rr()*3,2+rr()*3)}
+      if(dash){g.fillStyle=spec;g.fillRect(60,0,7,512);g.fillStyle='rgba(226,214,170,0.85)';
+        for(let y=0;y<512;y+=110)g.fillRect(61,y,5,64);
+        g.fillStyle=spec;g.fillRect(6,0,4,512);g.fillRect(118,0,4,512)}
+      const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+    const gndTex=surfTex('#1b1c19','#c9b47a',false);gndTex.repeat.set(90,90);
+    const gnd=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0xffffff,map:gndTex,roughness:0.95,side:T.DoubleSide}));
     gnd.rotation.x=-Math.PI/2; gnd.position.y=-0.04; gnd.receiveShadow=true; S.add(gnd);
-    const rd=new T.Mesh(new T.PlaneGeometry(16,340),new T.MeshStandardMaterial({color:0x101110,roughness:0.92,side:T.DoubleSide}));
+    const rdTex=surfTex('#14161a','rgba(150,140,100,0.34)',true);rdTex.repeat.set(1,26);
+    const rd=new T.Mesh(new T.PlaneGeometry(16,340),new T.MeshStandardMaterial({color:0xffffff,map:rdTex,roughness:0.88,side:T.DoubleSide}));
     rd.rotation.x=-Math.PI/2; rd.position.set(0,-0.02,-140); rd.receiveShadow=true; S.add(rd);
     const ZONES=(Q.get('zones')||'military').split(',');
     let comp={placements:0,instancedGroups:0,lodCount:0,bag:null,failed:[],colliders:[]};
