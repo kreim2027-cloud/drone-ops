@@ -774,7 +774,16 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
         prep.onclick=()=>location.reload();
       },15000);
       return}
-    prep.remove();const m=document.getElementById('meter');if(m)m.remove();
+    prep.remove();
+    const m=document.getElementById('meter');
+    if(m){
+      // ?diag keeps the readout on screen after the world lands, so a phone check can be read from the text alone
+      if(Q.get('diag')){
+        m.style.cssText='position:fixed;left:3px;right:3px;bottom:3px;top:auto;transform:none;width:auto;max-width:none;font:9.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:#9fe6ff;z-index:80;text-align:left;background:#000000dd;padding:4px 6px';
+        const t0=document.getElementById('mtxt');if(t0)t0.style.display='none';
+        const b0=document.getElementById('mbar');if(b0&&b0.parentNode)b0.parentNode.style.display='none';
+      } else m.remove();
+    }
     if(introDone){started=true;armChirp();return}introDone=true;playIntro(()=>{started=true;startMotor()})};
   // the level gates the start; the target vehicles stream in behind it and can fail without stopping anything
   const levelReady=()=>new Promise(r=>{ if(window.__LEVEL)return r(); const t=setInterval(()=>{if(window.__LEVEL){clearInterval(t);r();}},200); });
@@ -790,7 +799,7 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
   document.body.appendChild(meter);
   // decoder check: this is the one request in the decode path that used to leave the origin
   window.__DEC='pending'; window.__FAILS=window.__FAILS||[];
-  const BUILD='b'+'1210-0121';
+  const BUILD='b'+'1210-0211';
   const decTimer=setTimeout(()=>{ if(window.__DEC==='pending') window.__DEC='timeout' },8000);
   // is any request at all getting through on this device?
   window.__PING='pending';
@@ -815,7 +824,8 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
       ' · st '+(window.__STAGE||'init')+(window.__ERR?(' · ERR '+window.__ERR.slice(0,60)):'');
     if(!started)requestAnimationFrame(tick);
   };
-  tick();}
+  tick();
+  if(Q.get('diag')) setInterval(tick,1500);}
 $('go').addEventListener('click',begin);
 const langBtn=$('lang'); if(langBtn) langBtn.addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('lang',LANG==='en'?'ar':'en');location.href=u.toString()});
 applyLang();
