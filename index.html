@@ -950,7 +950,7 @@ function autopilot(){
 function step(t){
   const dt=SIM?1/60:Math.min(.05,(t-last)/1000);last=t;
   for(const sp of spinners)sp.rotation.y+=dt*.6;flash=Math.max(0,flash-dt*2);flashAmt=Math.max(0,flashAmt-dt*2.4);fl.style.opacity=Math.max(flash,flashAmt*.26);stepFx(dt,t/1000);
-  sky.position.copy(cam.position);sun.position.set(D.p.x+52,D.p.y+70,D.p.z-64);sun.target.position.copy(D.p);sun.target.updateMatrixWorld();
+  sky.position.copy(cam.position);sun.position.set(D.p.x+40,D.p.y+72,D.p.z+66);sun.target.position.copy(D.p);sun.target.updateMatrixWorld();
   for(const a of anim)if(a.kind==='billboard')a.m.quaternion.copy(cam.quaternion);
   if(started&&M.state==='out'){
     if(SIM)autopilot();else if(Q.get('demo')){ix=Math.sin(t/900)*.6;iy=Math.sin(t/1300)*.3}
