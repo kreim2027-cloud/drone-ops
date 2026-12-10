@@ -842,7 +842,7 @@ function initAudio(){
   if(!silentEl){try{silentEl=new Audio(silentWav());silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.volume=.01;silentEl.play().catch(()=>{})}catch(e){}} // lets sound through the iPhone silent switch
   if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
     const comp=AC.createDynamicsCompressor();master=AC.createGain();master.gain.value=.9;anal=AC.createAnalyser();anal.fftSize=1024;
-    master.connect(comp);comp.connect(AC.destination);master.connect(anal);buildMotor();window.__ac=AC;window.__an=anal;
+    master.connect(comp);comp.connect(AC.destination);master.connect(anal);buildMotor();buildAmbient();window.__ac=AC;window.__an=anal;window.__master=master;
     const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);} // iOS unlock tick
   if(AC.state!=='running')AC.resume();}
 ['click','touchend','pointerup','keydown'].forEach(t=>addEventListener(t,initAudio,{passive:true}));
@@ -855,6 +855,15 @@ function buildMotor(){ // brushless motor + props: buzzy stacked saws, prop-blad
   const ns=AC.createBufferSource();ns.buffer=nb;ns.loop=true;const nf=AC.createBiquadFilter();nf.type='bandpass';nf.frequency.value=1800;nf.Q.value=.7;const ng=AC.createGain();ng.gain.value=.12;ns.connect(nf);nf.connect(ng);ng.connect(lp);ns.start();
   lp.connect(am);am.connect(g);g.connect(master);motor={g,os,lfo,lp,nf};
   g.gain.setTargetAtTime(.32,AC.currentTime,.2);motor.on=true}
+function buildAmbient(){ // low wind bed over the compound
+  const n=AC.createBuffer(1,AC.sampleRate*4,AC.sampleRate),d=n.getChannelData(0);
+  for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const src=AC.createBufferSource();src.buffer=n;src.loop=true;
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=430;lp.Q.value=.5;
+  const g=AC.createGain();g.gain.value=.06;
+  const lfo=AC.createOscillator();lfo.frequency.value=.08;const lg=AC.createGain();lg.gain.value=.022;
+  lfo.connect(lg);lg.connect(g.gain);lfo.start();
+  src.connect(lp);lp.connect(g);g.connect(master);src.start();}
 function stopMotor(){if(motor&&AC){motor.g.gain.setTargetAtTime(0,AC.currentTime,.08);motor.on=false}}
 function startMotor(){if(motor&&AC){motor.g.gain.setTargetAtTime(.32,AC.currentTime,.2);motor.on=true}}
 function beep(f,dur,vol,type,f1,delay){if(!AC)return;const t=AC.currentTime+(delay||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f1)o.frequency.linearRampToValueAtTime(f1,t+dur);
@@ -867,8 +876,8 @@ function rcClick(boost){beep(boost?1900:1100,.06,.16,'square',boost?2400:800)}
 function crashSound(){noiseBurst(.7,.5,900);beep(160,.5,.4,'sawtooth',40)}
 function blastSound(){noiseBurst(1,1.8,1400);beep(90,1.2,.9,'sine',28);noiseBurst(.5,2.6,500,.2)}
 function soundTick(sp,boost,detv,t){if(!AC||!motor)return;const now=AC.currentTime,mag=Math.hypot(ix,iy);
-  const f=100+sp*7+(boost?18:0)+mag*10;motor.os.forEach(x=>x.o.frequency.setTargetAtTime(f*x.m,now,.08));
-  motor.lfo.frequency.setTargetAtTime(28+sp*1.6,now,.1);motor.lp.frequency.setTargetAtTime(1800+sp*90,now,.1);motor.nf.frequency.setTargetAtTime(1400+sp*50,now,.1);
+  const f=88+sp*12+(boost?30:0)+mag*12;motor.os.forEach(x=>x.o.frequency.setTargetAtTime(f*x.m,now,.08));
+  motor.lfo.frequency.setTargetAtTime(28+sp*1.6,now,.1);motor.lp.frequency.setTargetAtTime(1500+sp*130,now,.1);motor.nf.frequency.setTargetAtTime(1400+sp*50,now,.1);
   if(!motor.on)startMotor();
   if(detv>.02){const gap=.55-detv*.42;if(t-lastBlip>gap){lastBlip=t;beep(1500+detv*900,.07,.2,'square')}}
   else if(t-lastBlip>.8){lastBlip=t;beep(2300,.03,.07,'sine')}
