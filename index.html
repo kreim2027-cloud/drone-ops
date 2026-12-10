@@ -1094,7 +1094,7 @@ loadMission();
       console.warn('level slow: procedural world shown');
     },12000);
     window.__FBCLR=()=>clearTimeout(fbT);
-    if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(Q.get('perf')==='2'?1:0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
+    if(Q.get('perf')){ R.shadowMap.enabled=false; R.setPixelRatio(Q.get('perf')==='2'?0.6:0.35); const kill=[]; S.traverse(o=>{if(o.isPointLight)kill.push(o)}); kill.forEach(o=>o.parent&&o.parent.remove(o)); S.traverse(o=>{ if(o.isLight&&o.castShadow&&o.shadow){ o.shadow.mapSize.set(512,512); if(o.shadow.map){o.shadow.map.dispose(); o.shadow.map=null;} } }); }
     const DBG=!!Q.get('perf'), mark=(l)=>{ if(DBG)console.log('LVL '+l+' @'+Math.round(performance.now()/100)/10+'s') };
     const ST=(x)=>{window.__STAGE=x}; window.__STAGE=window.__STAGE||'init';
     window.addEventListener('error',e=>{ if(!window.__ERR) window.__ERR=(e.message||'error')+' @'+((e.filename||'').split('/').pop())+':'+e.lineno });
