@@ -1012,6 +1012,8 @@ function liftDark(){
     }
   });
   window.__LIFT=n;
+  // a render error must never kill the loop: rebuild every program once the level is in
+  try{LV.traverse(o=>{if(!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m)m.needsUpdate=true}}) }catch(e){window.__LIFTERR=''+e}
 }
 (function decorate(){let n=0;const iv=setInterval(()=>{n++;if(window.__LEVEL||n>40){clearInterval(iv);setTimeout(()=>{try{liftDark()}catch(e){window.__LIFTERR=''+e}},1200)}},500)})();
 function step(t){
@@ -1063,7 +1065,10 @@ function step(t){
   for(const v of vehs){const bl=v.userData.beam;if(bl&&bl.visible)bl.material.opacity=.3+.15*Math.sin(t/200)}
   if(!SIM&&started)rcHud(t/1000,sp);
   if(M.state==='out'&&started&&!SIM){cam.rotation.x+=(Math.random()-.5)*.0035*Math.min(2,sp/9);cam.rotation.z+=(Math.random()-.5)*.003*Math.min(2,sp/9)}
-  if(!SIM)R.render(S,cam);
+  if(!SIM){ try{ R.render(S,cam) }catch(e){
+    window.__RERR=((window.__RERR||'')+' | '+e.message).slice(-200);
+    try{ S.traverse(o=>{if(!o.material)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){if(m)m.needsUpdate=true}}) }catch(_){}
+  } }
   // target marker
   if(M.state==='out'&&started){pr.copy(aim).project(cam);const behind=pr.z>1,dd=Math.round(D.p.distanceTo(aim));
     let sx=(pr.x*.5+.5)*innerWidth,sy=(-pr.y*.5+.5)*innerHeight;if(behind){sx=innerWidth-sx;sy=innerHeight*.5}
