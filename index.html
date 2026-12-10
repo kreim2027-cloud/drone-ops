@@ -987,35 +987,26 @@ function buildDrone(){
 }
 
 
-// ---------- windows on the tall shells so walls read as buildings ----------
-function addWindows(){
-  const geo=new T.PlaneGeometry(1.05,1.45);
-  const m=new T.MeshStandardMaterial({color:0x151b23,emissive:0x3d2f16,emissiveIntensity:.85,roughness:.25,metalness:.55,side:T.DoubleSide});
-  const list=[];const bb=new T.Box3();let tall=0;
-  const put=(cx,cz,ry,span,y0,y1)=>{const n=Math.floor(span/2.6);if(n<1)return;
-    for(let i=0;i<n;i++){const off=(i-(n-1)/2)*2.6;
-      for(let y=y0;y<y1;y+=3.4){ if(((i*7+(y|0)*13)|0)%9===0)continue;
-        list.push([cx+Math.cos(ry)*off,y,cz-Math.sin(ry)*off,ry]);}}};
+// ---------- lift near-black level surfaces so walls read as surfaces ----------
+function liftDark(){
+  let n=0;
   LV.traverse(o=>{
-    if(!o.isMesh||o.isInstancedMesh)return;
-    try{bb.setFromObject(o)}catch(e){return}
-    const h=bb.max.y-bb.min.y,w=bb.max.x-bb.min.x,d=bb.max.z-bb.min.z;
-    if(h<6.5||Math.max(w,d)<5)return;tall++;
-    const cx=(bb.min.x+bb.max.x)/2,cz=(bb.min.z+bb.max.z)/2;
-    const y0=bb.min.y+4.2,y1=bb.min.y+h-1.4;
-    put(cx,bb.max.z+0.08,0,w,y0,y1);
-    put(cx,bb.min.z-0.08,Math.PI,w,y0,y1);
-    put(bb.max.x+0.08,cz,Math.PI/2,d,y0,y1);
-    put(bb.min.x-0.08,cz,-Math.PI/2,d,y0,y1);
+    if(!o.isMesh||!o.material)return;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    for(let i=0;i<mats.length;i++){
+      const m=mats[i];if(!m||!m.color)continue;
+      const c=m.color,l=.299*c.r+.587*c.g+.114*c.b;
+      if(l<0.12){
+        const nm=m.clone();
+        nm.color.setRGB(Math.min(1,c.r*.55+0.13),Math.min(1,c.g*.55+0.13),Math.min(1,c.b*.55+0.14));
+        if(Array.isArray(o.material))o.material[i]=nm;else o.material=nm;
+        n++;
+      }
+    }
   });
-  window.__TALL=tall;
-  if(!list.length){window.__WIN=0;return}
-  const im=new T.InstancedMesh(geo,m,list.length),o2=new T.Object3D();
-  list.forEach((p,i)=>{o2.position.set(p[0],p[1],p[2]);o2.rotation.set(0,p[3],0);o2.updateMatrix();im.setMatrixAt(i,o2.matrix)});
-  im.castShadow=false;im.receiveShadow=false;S.add(im);window.__WIN=list.length;
+  window.__LIFT=n;
 }
-(function decorate(){let n=0;const iv=setInterval(()=>{n++;if(window.__LEVEL||n>40){clearInterval(iv);setTimeout(()=>{try{addWindows()}catch(e){window.__WINERR=''+e}},1200)}},500)})();
-
+(function decorate(){let n=0;const iv=setInterval(()=>{n++;if(window.__LEVEL||n>40){clearInterval(iv);setTimeout(()=>{try{liftDark()}catch(e){window.__LIFTERR=''+e}},1200)}},500)})();
 function step(t){
   const dt=SIM?1/60:Math.min(.05,(t-last)/1000);last=t;
   for(const sp of spinners)sp.rotation.y+=dt*.6;flash=Math.max(0,flash-dt*2);flashAmt=Math.max(0,flashAmt-dt*2.4);fl.style.opacity=Math.max(flash,flashAmt*.26);stepFx(dt,t/1000);
