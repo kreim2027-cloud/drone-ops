@@ -1,0 +1,64 @@
+name: optimize-assets
+# Rebuilds the authored models at phone weight: textures decoded from KTX2, resized to 512,
+# re-encoded as ETC1S, geometry re-compressed with meshopt. Pushes to a branch so main is
+# never touched until the result has been checked on the live page.
+on:
+  workflow_dispatch:
+    inputs:
+      target_branch:
+        description: branch to push the optimized assets to
+        default: assets-512
+        required: true
+permissions:
+  contents: write
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install ktx
+        run: |
+          set -euo pipefail
+          URL=$(curl -s https://api.github.com/repos/KhronosGroup/KTX-Software/releases/latest | jq -r '[.assets[]|select(.name|test("Linux-x86_64.deb$"))|.browser_download_url][0]')
+          echo "ktx asset: $URL"
+          curl -sL -o /tmp/ktx.deb "$URL"
+          dpkg -x /tmp/ktx.deb /tmp/ktxroot
+          BIN=$(dirname "$(find /tmp/ktxroot -type f -name ktx | head -1)")
+          echo "ktx bin: $BIN"
+          echo "$BIN" >> "$GITHUB_PATH"
+      - name: install gltf-transform
+        run: npm i -g @gltf-transform/cli@4
+      - name: rebuild models at 512px
+        run: |
+          set -uo pipefail
+          ktx --version
+          mkdir -p /tmp/o
+          before=$(du -cb assets/*.glb | tail -1 | cut -f1)
+          ok=0; skipped=""
+          for f in assets/*.glb; do
+            n=$(basename "$f")
+            if gltf-transform ktxdecompress "$f" /tmp/o/a.glb >/dev/null 2>&1 \
+               && gltf-transform resize /tmp/o/a.glb /tmp/o/b.glb --width 512 --height 512 >/dev/null 2>&1 \
+               && gltf-transform etc1s /tmp/o/b.glb /tmp/o/c.glb --quality 255 >/dev/null 2>&1 \
+               && gltf-transform meshopt /tmp/o/c.glb "/tmp/o/$n" --level high >/dev/null 2>&1; then
+              ok=$((ok+1))
+            else
+              echo "SKIPPED $n"
+              skipped="$skipped $n"
+              cp "$f" "/tmp/o/$n"
+            fi
+          done
+          after=$(du -cb /tmp/o/*.glb | tail -1 | cut -f1)
+          echo "converted=$ok skipped=[$skipped]"
+          echo "models before=$before bytes after=$after bytes"
+          cp /tmp/o/*.glb assets/
+          du -sh assets
+      - name: push branch
+        run: |
+          set -euo pipefail
+          git config user.name instinct-bot
+          git config user.email bot@users.noreply.github.com
+          git checkout -B "${{ inputs.target_branch }}"
+          git add -A assets
+          git commit -m "assets: 512px ETC1S textures, meshopt geometry" || echo "nothing to commit"
+          git push -f origin "${{ inputs.target_branch }}"
