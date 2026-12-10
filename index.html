@@ -799,7 +799,7 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
   document.body.appendChild(meter);
   // decoder check: this is the one request in the decode path that used to leave the origin
   window.__DEC='pending'; window.__FAILS=window.__FAILS||[];
-  const BUILD='b'+'1210-0211';
+  const BUILD='b'+'1210-0216';
   const decTimer=setTimeout(()=>{ if(window.__DEC==='pending') window.__DEC='timeout' },8000);
   // is any request at all getting through on this device?
   window.__PING='pending';
@@ -820,7 +820,7 @@ function begin(){initAudio();$('how').style.display='none';if(motor&&AC)motor.g.
     const allReq=performance.getEntriesByType('resource').length;
     dl.textContent=BUILD+' · req '+allReq+' · ping '+window.__PING+' · net '+(got/1048576).toFixed(2)+' MB · files '+n+(cur?(' · now '+cur):'')+
       ' · fails '+fails.length+(f0?(' ('+f0+')'):'')+
-      ' · decoder '+window.__DEC+' · lvl '+(window.__LEVEL?(window.__LEVEL.fallback?'fallback (procedural)':((window.__LEVEL.failed||[]).length?'built, '+(window.__LEVEL.failed||[]).length+' failed':'built')):'building')+
+      ' · decoder '+window.__DEC+' · lvl '+(window.__LEVEL?(window.__LEVEL.fallback?('fallback (procedural'+(window.__LEVEL.reason?', '+window.__LEVEL.reason:'')+')'):((window.__LEVEL.failed||[]).length?'built, '+(window.__LEVEL.failed||[]).length+' failed':'built')):'building')+
       ' · st '+(window.__STAGE||'init')+(window.__ERR?(' · ERR '+window.__ERR.slice(0,60)):'');
     if(!started)requestAnimationFrame(tick);
   };
@@ -1012,7 +1012,7 @@ loadMission();
       for(const c of PROCB){ if(boxes.indexOf(c)<0) boxes.push(c) }
       window.__BOXES=boxes.length;
       // let the mission start on the procedural world instead of leaving an empty sky
-      window.__LEVEL={fallback:true,placements:0,instanced:0,lods:0,bag:null,corridor:[],failed:[],credit:CREDIT,hdri:!!env};
+      window.__LEVEL={fallback:true,reason:'slow',placements:0,instanced:0,lods:0,bag:null,corridor:[],failed:[],credit:CREDIT,hdri:!!env};
       console.warn('level slow: procedural world shown');
     },12000);
     window.__FBCLR=()=>clearTimeout(fbT);
