@@ -986,6 +986,33 @@ function buildDrone(){
   g.scale.setScalar(1.55);S.add(g);return g;
 }
 
+
+// ---------- windows on the tall shells so walls read as buildings ----------
+function addWindows(){
+  const geo=new T.PlaneGeometry(1.05,1.45);
+  const m=new T.MeshStandardMaterial({color:0x141a22,emissive:0x3a2c14,emissiveIntensity:.8,roughness:.25,metalness:.55,side:T.DoubleSide});
+  const list=[];
+  const put=(cx,cz,ry,span)=>{const n=Math.floor(span/2.6);if(n<1)return;
+    for(let i=0;i<n;i++){const off=(i-(n-1)/2)*2.6;
+      for(let y=4.4;y<Math.max(4.4,hb-1.6);y+=3.4){
+        if(((i*7+y*13)|0)%11===0)continue;
+        list.push([cx+Math.cos(ry)*off,y,cz-Math.sin(ry)*off,ry]);}}};
+  let hb=0;
+  for(const b of boxes){
+    const h=b.b.y-b.a.y;if(h<7)continue;hb=h;
+    const w=b.b.x-b.a.x,d=b.b.z-b.a.z;
+    put((b.a.x+b.b.x)/2,b.b.z+0.07,0,w);
+    put((b.a.x+b.b.x)/2,b.a.z-0.07,Math.PI,w);
+    put(b.b.x+0.07,(b.a.z+b.b.z)/2,Math.PI/2,d);
+    put(b.a.x-0.07,(b.a.z+b.b.z)/2,-Math.PI/2,d);
+  }
+  if(!list.length)return;
+  const im=new T.InstancedMesh(geo,m,list.length),o=new T.Object3D();
+  list.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(0,p[3],0);o.updateMatrix();im.setMatrixAt(i,o.matrix)});
+  im.castShadow=false;im.receiveShadow=false;S.add(im);window.__WIN=list.length;
+}
+(function decorate(){let n=0;const iv=setInterval(()=>{n++;if(window.__LEVEL||n>40){clearInterval(iv);try{addWindows()}catch(e){window.__WINERR=''+e}}},500)})();
+
 function step(t){
   const dt=SIM?1/60:Math.min(.05,(t-last)/1000);last=t;
   for(const sp of spinners)sp.rotation.y+=dt*.6;flash=Math.max(0,flash-dt*2);flashAmt=Math.max(0,flashAmt-dt*2.4);fl.style.opacity=Math.max(flash,flashAmt*.26);stepFx(dt,t/1000);
