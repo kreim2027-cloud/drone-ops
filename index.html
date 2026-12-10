@@ -82,7 +82,7 @@ const Q=new URLSearchParams(location.search),SIM=!!Q.get('sim');
 const canvas=$('c'),R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
-R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.42;
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.5;
 if(T.SRGBColorSpace)R.outputColorSpace=T.SRGBColorSpace;
 const S=new T.Scene();S.fog=new T.FogExp2(0x41506a,0.0024);
 const cam=new T.PerspectiveCamera(70,1,0.1,700);S.add(cam);const camPos=new T.Vector3(0,7,26),camWant=new T.Vector3();
@@ -106,9 +106,9 @@ const moon=new T.Mesh(new T.SphereGeometry(7,16,12),new T.MeshBasicMaterial({col
 moon.position.set(-180,150,-260);S.add(moon);
 
 // ---------- lights
-S.add(new T.HemisphereLight(0xa9c4e6,0x5f4f38,2.05));
+S.add(new T.HemisphereLight(0xb6cfee,0x6b5a42,2.9));
 const sun=new T.DirectionalLight(0xffd2a0,3.3)
-const fill=new T.DirectionalLight(0xffc98a,.85);fill.position.set(34,28,-46);S.add(fill);sun.position.set(-46,74,34);sun.castShadow=true;
+const fill=new T.DirectionalLight(0xc6d8f0,1.3);fill.position.set(34,28,-46);S.add(fill);sun.position.set(-46,74,34);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-52;sun.shadow.camera.right=52;sun.shadow.camera.top=52;sun.shadow.camera.bottom=-52;
 sun.shadow.camera.near=1;sun.shadow.camera.far=240;sun.shadow.bias=-.0009;sun.shadow.normalBias=.6;S.add(sun);S.add(sun.target);
 const boom=new T.PointLight(0xffa444,0,80,2);S.add(boom);
@@ -961,7 +961,7 @@ function buildDrone(){
   const B=(w,h,d,m,x,y,z)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;b.receiveShadow=true;g.add(b);return b};
   const CY=(r1,r2,h,m,x,y,z,seg)=>{const c=new T.Mesh(new T.CylinderGeometry(r1,r2,h,seg||14),m);c.position.set(x,y,z);c.castShadow=true;g.add(c);return c};
   B(.9,.22,1.42,mBody,0,0,0);
-  B(.74,.09,.86,mPanel,0,.15,.04);
+  B(.74,.09,.86,new T.MeshStandardMaterial({color:0x39424c,roughness:.35,metalness:.6}),0,.15,.04);
   B(.52,.06,.4,mAcc,0,.215,-.4);
   B(.46,.15,.34,mPanel,0,.03,-.84);
   const gb=new T.Mesh(new T.SphereGeometry(.16,14,10),mDark);gb.position.set(0,-.17,-.58);g.add(gb);
