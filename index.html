@@ -709,9 +709,9 @@ function charVehicles(c){for(let ti=0;ti<vehs.length;ti++){const v=vehs[ti],rr=t
   if(v.userData.ring)v.userData.ring.visible=false;}}
 
 // ---------- state
-const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};window.__D=D;window.__TG=()=>tg;window.__V=()=>vehs;
+const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};window.__D=D;window.__TG=()=>tg;window.__V=()=>vehs;window.__tick=step;
 const M={state:'out',bat:60,det:0,t:0};
-let mi=+(Q.get('m')||0),vehs=[],tg=[],spinners=[],tspd=0,sim={wp:[],i:0},aim=new T.Vector3(),fx=[],camFix=null;
+let mi=+(Q.get('m')||0),vehs=[],tg=[],spinners=[],tspd=0,sim={wp:[],i:0},aim=new T.Vector3(),fx=[],camFix=null;const homeFrom=new T.Vector3(0,8,24);
 renderBrief();   // card first: fill it before any model is fetched
 const start=new T.Mesh(new T.CylinderGeometry(1.6,1.6,.05,24),new T.MeshBasicMaterial({color:0x44ff99}));start.position.set(0,.2,6);S.add(start);
 function updAim(){let x=0,y=0,z=0;for(const t of tg){x+=t.v.position.x+t.aim[0];y+=t.aim[1];z+=t.v.position.z+t.aim[2]}aim.set(x/tg.length,y/tg.length,z/tg.length)}
@@ -971,10 +971,11 @@ function step(t){
       else if(M.bat<=0)endMission(false,'البطارية خلصت والدرون وقعت');
       else{detect(t/1000,dt);if(!SIM)soundTick(D.v.length(),bo,M.det,t/1000);}}
   }
-  if(M.state==='boom'){M.t+=dt;const w=$('white');w.style.opacity=Math.max(0,1-M.t*2.2);if(M.t>3.4){M.state='won';showEnd(true,M.why)}}
+  if(M.state==='boom'){M.t+=dt;const w=$('white');w.style.opacity=Math.max(0,1-M.t*2.2);if(M.t>3.4){M.state='home';M.t=0;homeFrom.set(cam.position.x,cam.position.y,cam.position.z);camFix=null;}}
+  if(M.state==='home'){M.t+=dt;if(M.t>3.9){M.state='won';showEnd(true,M.why)}}
   const sp=D.v.length();
-  const cine=(M.state==='boom'||M.state==='won');
-  if(cine){if(camFix){const rad=24+M.t*3.4,lat=Math.sin(.55+M.t*.42)*5;
+  const cine=(M.state==='boom'||M.state==='home'||M.state==='won');
+  if(cine){if(M.state==='home'){const k=Math.min(1,M.t/3.6),e=k*k*(3-2*k);cam.position.set(homeFrom.x*(1-e),homeFrom.y*(1-e)+7*e,homeFrom.z*(1-e)+30*e);cam.lookAt(0,2.5,6)}else if(camFix){const rad=24+M.t*3.4,lat=Math.sin(.55+M.t*.42)*5;
     cam.position.set(camFix.look.x+lat,camFix.look.y+8.2+M.t*1.6,camFix.look.z+rad);
     cam.lookAt(camFix.look);cam.rotateZ(Math.sin(M.t*1.6)*.025);
     if(shake>0){cam.position.x+=(Math.random()-.5)*shake*1.6;cam.position.y+=(Math.random()-.5)*shake*1.6}}}
@@ -994,7 +995,7 @@ function step(t){
   $('hullf').style.width=D.hull+'%';$('hullf').style.background=D.hull<30?'#f55':'#8fc';
   const lb=cine?'6vh':'0';lbT.style.height=lb;lbB.style.height=lb;
   $('info').textContent='BAT '+Math.max(0,M.bat).toFixed(0)+'s\nOBJ '+Math.round(D.p.distanceTo(aim))+'m';
-  if(briefT>0){briefT-=dt;tag.textContent=brief}else tag.textContent='● LIVE  DRONE-1   '+(M.state==='out'?'':'')+'RC LINK OK';
+  if(M.state==='home'){tag.textContent=(LANG==='ar'?'● رجوع للقاعدة':'● RETURNING TO BASE')}else if(briefT>0){briefT-=dt;tag.textContent=brief}else tag.textContent='● LIVE  DRONE-1   '+(M.state==='out'?'':'')+'RC LINK OK';
   if(!SIM)requestAnimationFrame(step);}
 loadMission();
 // ---- authored-model level: the compound and the corridor replace the procedural geometry ----
