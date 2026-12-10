@@ -1013,6 +1013,32 @@ loadMission();
     window.addEventListener('unhandledrejection',e=>{ if(!window.__ERR) window.__ERR='rej '+((e.reason&&(e.reason.message||e.reason))||'unknown') });
     ST('env');
     mark('start');
+    // the KTX2 transcoder is the one thing every authored model needs. Probe it first with a hard timeout:
+    // if it cannot be fetched, skip the authored build instead of stalling on it, and say why on screen.
+    // a hung fetch cannot be aborted, so race it against a timer rather than trusting AbortController
+    const withT=(p,ms)=>Promise.race([p.catch(()=>null), new Promise(r=>setTimeout(()=>r('timeout'),ms))]);
+    const decOK=await (async()=>{ try{
+      const B='./assets/three/examples/jsm/libs/basis/';
+      const a=await withT(fetch(B+'basis_transcoder.js',{cache:'no-store'}),6000);
+      if(!a||a==='timeout'){ window.__DECERR=(a==='timeout'?'timeout':'fetch'); return false }
+      const b=await withT(fetch(B+'basis_transcoder.wasm',{cache:'no-store'}),8000);
+      if(!b||b==='timeout'){ window.__DECERR=(b==='timeout'?'wasm timeout':'wasm fetch'); return false }
+      return a.ok&&b.ok;
+    }catch(e){ window.__DECERR=(e&&e.name)||'fetch'; return false } })();
+    if(!decOK){
+      // do not abandon the authored build: show the procedural world now so the player is never stuck,
+      // and let the real level take over whenever it lands
+      window.__DEC='unavailable'+(window.__DECERR?(' ('+window.__DECERR+')'):'');
+      window.__FALLBACK=1; LV.visible=true;
+      window.__LEVEL={fallback:true,reason:'decoder',placements:0,instanced:0,lods:0,bag:null,corridor:[],failed:[],credit:CREDIT,hdri:false};
+      for(const c of PROCB){ if(boxes.indexOf(c)<0) boxes.push(c) }
+      window.__BOXES=boxes.length;
+      const note=document.createElement('div'); note.id='decnote';
+      note.style.cssText='position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:84%;max-width:360px;font:11px/1.5 ui-monospace,monospace;color:#ffd27f;background:#120e06cc;border:1px solid #6b5320;padding:7px 9px;z-index:61;text-align:center;direction:ltr';
+      note.textContent=LANG==='ar'?'الموديلات بطيئة على الجهاز ده — شغالين بالعالم الأساسي لحد ما توصل':'Level models are slow on this device - flying the base world until they arrive';
+      document.body.appendChild(note); setTimeout(()=>{try{note.remove()}catch(e){}},14000);
+      console.warn('decoder probe failed, procedural world shown first');
+    }
     // the environment map must never gate the world: if it is slow, build without it and apply it when it lands
     let env=null; const envP=loadEnvironment(THREE,R,'./assets/').then(e=>{ if(e&&S)S.environment=e; mark('env landed'); return e }).catch(e=>{ console.warn('env fail',e&&e.message); return null });
     try{ env=await Promise.race([envP,new Promise(r=>setTimeout(()=>r(null),5000))]); if(env)S.environment=env; }catch(e){ console.warn('env fail',e&&e.message); }
