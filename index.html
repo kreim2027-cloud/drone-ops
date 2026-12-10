@@ -82,7 +82,7 @@ const Q=new URLSearchParams(location.search),SIM=!!Q.get('sim');
 const canvas=$('c'),R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
-R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.26;
+R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.34;
 if(T.SRGBColorSpace)R.outputColorSpace=T.SRGBColorSpace;
 const S=new T.Scene();S.fog=new T.FogExp2(0x3f4a5e,0.0026);
 const cam=new T.PerspectiveCamera(70,1,0.1,700);S.add(cam);const camPos=new T.Vector3(0,7,26),camWant=new T.Vector3();
@@ -107,7 +107,7 @@ moon.position.set(-180,150,-260);S.add(moon);
 
 // ---------- lights
 S.add(new T.HemisphereLight(0x9cb8de,0x6a563a,1.6));
-const sun=new T.DirectionalLight(0xffb265,3.25)
+const sun=new T.DirectionalLight(0xffb265,3.6)
 const fill=new T.DirectionalLight(0x9fb6d4,.5);fill.position.set(34,28,-46);S.add(fill);sun.position.set(-46,74,34);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-52;sun.shadow.camera.right=52;sun.shadow.camera.top=52;sun.shadow.camera.bottom=-52;
 sun.shadow.camera.near=1;sun.shadow.camera.far=240;sun.shadow.bias=-.0009;sun.shadow.normalBias=.6;S.add(sun);S.add(sun.target);
@@ -996,7 +996,7 @@ function liftDark(){
     for(let i=0;i<mats.length;i++){
       const m=mats[i];if(!m||!m.color)continue;
       const c=m.color,l=.299*c.r+.587*c.g+.114*c.b;
-      const nm=m.clone();
+      const nm=m.clone();if('envMapIntensity' in nm)nm.envMapIntensity=.4;
       if(m.map){nm.emissiveMap=m.map;nm.emissive=new T.Color(0x6b6b6b);nm.emissiveIntensity=.5;nm.needsUpdate=true;n++}
       else if(l<0.34){nm.color.copy(c).multiplyScalar(1.35);n++}
       if(Array.isArray(o.material))o.material[i]=nm;else o.material=nm;
