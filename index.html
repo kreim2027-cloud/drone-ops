@@ -78,7 +78,8 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 window.THREE = THREE;
 (()=>{
 const T=THREE,$=id=>document.getElementById(id);
-const Q=new URLSearchParams(location.search),SIM=!!Q.get('sim');
+const Q=new URLSearchParams(location.search),SIM=!!Q.get('sim')
+const CAP=!!Q.get('capture');const CAPDT=1/20;;
 const canvas=$('c'),R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
@@ -710,7 +711,7 @@ function charVehicles(c){for(let ti=0;ti<vehs.length;ti++){const v=vehs[ti],rr=t
   if(v.userData.ring)v.userData.ring.visible=false;}}
 
 // ---------- state
-const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};window.__D=D;window.__TG=()=>tg;window.__V=()=>vehs;window.__tick=step;window.__S=S;window.__LV=()=>LV;window.__CAM=()=>cam;
+const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};window.__D=D;window.__TG=()=>tg;window.__V=()=>vehs;window.__tick=step;window.__step=function(n){n=Math.max(1,n|0);for(let i=0;i<n;i++){try{step(performance.now())}catch(e){window.__STEPERR=''+e}}return {t:simT,z:+D.p.z.toFixed(2),y:+D.p.y.toFixed(2),state:M.state,bat:+M.bat.toFixed(1)}};window.__capture=()=>CAP;window.__S=S;window.__LV=()=>LV;window.__CAM=()=>cam;
 const M={state:'out',bat:60,det:0,t:0};
 let mi=+(Q.get('m')||0),vehs=[],tg=[],spinners=[],tspd=0,sim={wp:[],i:0},aim=new T.Vector3(),fx=[],camFix=null;const homeFrom=new T.Vector3(0,8,24);
 renderBrief();   // card first: fill it before any model is fetched
@@ -1017,7 +1018,7 @@ function liftDark(){
 }
 (function decorate(){let n=0;const iv=setInterval(()=>{n++;if(window.__LEVEL||n>40){clearInterval(iv);setTimeout(()=>{try{liftDark()}catch(e){window.__LIFTERR=''+e}},1200)}},500)})();
 function step(t){
-  const dt=SIM?1/60:Math.min(.05,(t-last)/1000);last=t;
+  const dt=CAP?CAPDT:(SIM?1/60:Math.min(.05,(t-last)/1000));last=t;
   for(const sp of spinners)sp.rotation.y+=dt*.6;flash=Math.max(0,flash-dt*2);flashAmt=Math.max(0,flashAmt-dt*2.4);fl.style.opacity=Math.max(flash,flashAmt*.26);stepFx(dt,t/1000);
   sky.position.copy(cam.position);sun.position.set(D.p.x+46,D.p.y+50,D.p.z+60);
   if(!DG){DG=buildDrone();DG.position.copy(D.p);}
@@ -1078,7 +1079,7 @@ function step(t){
   const lb=cine?'6vh':'0';lbT.style.height=lb;lbB.style.height=lb;
   $('info').textContent='BAT '+Math.max(0,M.bat).toFixed(0)+'s\nOBJ '+Math.round(D.p.distanceTo(aim))+'m';
   if(M.state==='home'){tag.textContent=(LANG==='ar'?'● رجوع للقاعدة':'● RETURNING TO BASE')}else if(briefT>0){briefT-=dt;tag.textContent=brief}else tag.textContent='● LIVE  DRONE-1   '+(M.state==='out'?'':'')+'RC LINK OK';
-  if(!SIM)requestAnimationFrame(step);}
+  if(!SIM&&!CAP)requestAnimationFrame(step);}
 loadMission();
 // ---- authored-model level: the compound and the corridor replace the procedural geometry ----
 (async()=>{
