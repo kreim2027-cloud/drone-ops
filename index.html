@@ -947,10 +947,52 @@ function autopilot(){
   ix=Math.max(-1,Math.min(1,-e*3));
   iy=Math.max(-1,Math.min(1,-(Math.atan2(dy,Math.hypot(dx,dz))-D.pitch)*3));
   D.boostIn=+(Q.get('boost')||0);D.brakeIn=0;}
+
+// ---------- player quadcopter: the hero object ----------
+let DG=null;const propSpin=[];
+function buildDrone(){
+  const g=new T.Group();g.rotation.order='YXZ';
+  const mBody=new T.MeshStandardMaterial({color:0x333a42,roughness:.42,metalness:.5});
+  const mDark=new T.MeshStandardMaterial({color:0x1b1f24,roughness:.6,metalness:.35});
+  const mPanel=new T.MeshStandardMaterial({color:0x4a535e,roughness:.38,metalness:.55});
+  const mAcc=new T.MeshStandardMaterial({color:0xc9601c,roughness:.5,metalness:.25});
+  const mGlass=new T.MeshStandardMaterial({color:0x090f14,roughness:.08,metalness:.9});
+  const mProp=new T.MeshStandardMaterial({color:0x11151a,roughness:.55,transparent:true,opacity:.62,side:T.DoubleSide});
+  const B=(w,h,d,m,x,y,z)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.castShadow=true;b.receiveShadow=true;g.add(b);return b};
+  const CY=(r1,r2,h,m,x,y,z,seg)=>{const c=new T.Mesh(new T.CylinderGeometry(r1,r2,h,seg||14),m);c.position.set(x,y,z);c.castShadow=true;g.add(c);return c};
+  B(.9,.22,1.42,mBody,0,0,0);
+  B(.74,.09,.86,mPanel,0,.15,.04);
+  B(.52,.06,.4,mAcc,0,.215,-.4);
+  B(.46,.15,.34,mPanel,0,.03,-.84);
+  const gb=new T.Mesh(new T.SphereGeometry(.16,14,10),mDark);gb.position.set(0,-.17,-.58);g.add(gb);
+  const lens=CY(.1,.1,.2,mGlass,0,-.17,-.74,14);lens.rotation.x=Math.PI/2;
+  const AX=.64,AZ=.64;
+  for(const sx of [-1,1])for(const sz of [-1,1]){
+    const a=B(.13,.085,1.2,mDark,sx*AX*.6,.015,sz*AZ*.6);
+    a.rotation.y=Math.atan2(sx*AX,sz*AZ);
+    CY(.125,.15,.15,mPanel,sx*AX,.075,sz*AZ,12);
+    const hub=new T.Group();hub.position.set(sx*AX,.185,sz*AZ);g.add(hub);
+    hub.add(new T.Mesh(new T.BoxGeometry(1.02,.018,.085),mProp));
+    hub.add(new T.Mesh(new T.BoxGeometry(.085,.018,1.02),mProp));
+    propSpin.push(hub);
+  }
+  for(const sx of [-1,1]){
+    B(.055,.055,.86,mDark,sx*.33,-.4,.02);
+    B(.045,.26,.045,mDark,sx*.33,-.27,-.28);
+    B(.045,.26,.045,mDark,sx*.33,-.27,.32);
+  }
+  const led=(c,x,y,z)=>{const q=new T.Mesh(new T.SphereGeometry(.045,8,6),new T.MeshBasicMaterial({color:c}));q.position.set(x,y,z);g.add(q)};
+  led(0xff2a2a,-AX,-.02,AZ);led(0x2aff5a,AX,-.02,AZ);
+  S.add(g);return g;
+}
+
 function step(t){
   const dt=SIM?1/60:Math.min(.05,(t-last)/1000);last=t;
   for(const sp of spinners)sp.rotation.y+=dt*.6;flash=Math.max(0,flash-dt*2);flashAmt=Math.max(0,flashAmt-dt*2.4);fl.style.opacity=Math.max(flash,flashAmt*.26);stepFx(dt,t/1000);
-  sky.position.copy(cam.position);sun.position.set(D.p.x+40,D.p.y+72,D.p.z+66);sun.target.position.copy(D.p);sun.target.updateMatrixWorld();
+  sky.position.copy(cam.position);sun.position.set(D.p.x+40,D.p.y+72,D.p.z+66);
+  if(!DG){DG=buildDrone();DG.position.copy(D.p);}
+  DG.position.copy(D.p);DG.rotation.set(-D.pitch*.4,D.yaw,D.roll);
+  {const sr=(D.boostIn||keys.Space)?68:46;for(const pp of propSpin)pp.rotation.y+=dt*sr;}sun.target.position.copy(D.p);sun.target.updateMatrixWorld();
   for(const a of anim)if(a.kind==='billboard')a.m.quaternion.copy(cam.quaternion);
   if(started&&M.state==='out'){
     if(SIM)autopilot();else if(Q.get('demo')){ix=Math.sin(t/900)*.6;iy=Math.sin(t/1300)*.3}
@@ -980,13 +1022,13 @@ function step(t){
     cam.position.set(camFix.look.x+lat,camFix.look.y+8.2+M.t*1.6,camFix.look.z+rad);
     cam.lookAt(camFix.look);cam.rotateZ(Math.sin(M.t*1.6)*.025);
     if(shake>0){cam.position.x+=(Math.random()-.5)*shake*1.6;cam.position.y+=(Math.random()-.5)*shake*1.6}}}
-  else{const back=11,up=5.4,fx=-Math.sin(D.yaw),fz=-Math.cos(D.yaw);
+  else{const back=13.5,up=3.9,fx=-Math.sin(D.yaw),fz=-Math.cos(D.yaw);
     camWant.set(D.p.x-fx*back,D.p.y+up,D.p.z-fz*back);
     const k=Math.min(1,3.4*dt);camPos.lerp(camWant,k);
     if(camPos.y<1.6)camPos.y=1.6;
     cam.position.copy(camPos);
     if(shake>0){cam.position.x+=(Math.random()-.5)*shake*.8;cam.position.y+=(Math.random()-.5)*shake*.8}
-    cam.lookAt(D.p.x+fx*14,D.p.y+2.2,D.p.z+fz*14);
+    cam.lookAt(D.p.x+fx*11,D.p.y+1.0,D.p.z+fz*11);
     cam.rotateZ(D.roll*.35)}
   fovT+=((62+sp*1.6)-fovT)*Math.min(1,4*dt);cam.fov=cine?62+Math.max(0,7-M.t*9):fovT;cam.updateProjectionMatrix();
   start.visible=M.state==='out'&&D.p.distanceTo(start.position)<40;
