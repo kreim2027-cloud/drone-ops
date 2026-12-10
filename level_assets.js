@@ -96,11 +96,12 @@ export async function buildCompound(opts) {
   const P = [];
   const put = (k, x, y, z, ry, s) => P.push({ k, x, y, z, ry: ry || 0, s: s == null ? 1 : s, zone: 'military' });
   const fw = (M.fence ? M.fence.stats.size[0] : 4.1) * 2.0;
-  for (let x = -60; x <= 60; x += fw) { if (Math.abs(x) < 13) continue; put('fence', x, 0, -70, 0); put('fence', x, 0, 30, Math.PI); }
-  for (let z = -70; z <= 30; z += fw) { put('fence', -60, 0, z, Math.PI / 2); put('fence', 60, 0, z, -Math.PI / 2); }
+  for (let x = -80; x <= 80; x += fw) { if (Math.abs(x) < 13) continue; put('fence', x, 0, -70, 0); put('fence', x, 0, 30, Math.PI); }
+  for (let z = -70; z <= 30; z += fw) { put('fence', -80, 0, z, Math.PI / 2); put('fence', 80, 0, z, -Math.PI / 2); }
   put('tower', 13, 0, 24, 0); put('tower', -13, 0, 24, Math.PI);
   put('barricade', -4, 0, 29, 0.05); put('barricade', 4, 0, 29, -0.05);
-  put('hangar', -34, 0.03, -42, 0.22); put('hangar', 30, 0.03, -54, Math.PI * 0.94);
+  // hangars are ~68 m wide, so they sit clear of the flight lane (|x| < 10) instead of across it
+  put('hangar', -44, 0.03, -42, 0.22, 0.85); put('hangar', 44, 0.03, -54, Math.PI * 0.94, 0.85);
   put('gas', 38, 0, -20, 0, 0.36); put('gas', 38, 0, -6, 0, 0.36); put('gas', 38, 0, 8, 0, 0.36);
   put('cont', -42, 0, 8, 0); put('cont', -42, 0, -4, 0); put('cont', -28, 0, 12, 0.42);
   put('c130', -34, 0, -10, 0.35);
