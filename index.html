@@ -710,7 +710,7 @@ function charVehicles(c){for(let ti=0;ti<vehs.length;ti++){const v=vehs[ti],rr=t
   if(v.userData.ring)v.userData.ring.visible=false;}}
 
 // ---------- state
-const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};window.__D=D;window.__TG=()=>tg;window.__V=()=>vehs;window.__tick=step;
+const D={p:new T.Vector3(0,2.6,6),v:new T.Vector3(),yaw:0,pitch:0,roll:0,hull:100,dead:0,r:.35,boostIn:0,brakeIn:0};window.__D=D;window.__TG=()=>tg;window.__V=()=>vehs;window.__tick=step;window.__S=S;window.__LV=()=>LV;window.__CAM=()=>cam;
 const M={state:'out',bat:60,det:0,t:0};
 let mi=+(Q.get('m')||0),vehs=[],tg=[],spinners=[],tspd=0,sim={wp:[],i:0},aim=new T.Vector3(),fx=[],camFix=null;const homeFrom=new T.Vector3(0,8,24);
 renderBrief();   // card first: fill it before any model is fetched
