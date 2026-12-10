@@ -960,7 +960,7 @@ function step(t){
     const tgt=bo?BOOST:br?SLOW:CRUISE;
     fwd.set(-Math.sin(D.yaw)*Math.cos(D.pitch),Math.sin(D.pitch),-Math.cos(D.yaw)*Math.cos(D.pitch));
     D.v.lerp(tmp.copy(fwd).multiplyScalar(tgt),Math.min(1,(bo?2.5:1.8)*dt));
-    D.p.addScaledVector(D.v,dt);collide();if(D.p.y>44){D.p.y=44;if(D.v.y>0)D.v.y=0}
+    D.p.addScaledVector(D.v,dt);collide();if(D.p.y>44){D.p.y=44;if(D.v.y>0)D.v.y=0}if(D.p.y<1.2){D.p.y=1.2;if(D.v.y<0)D.v.y=0}
     if(M.state==='out'){
       if(tspd)for(const t of tg){if(t.v.position.z>-285)t.v.position.z-=tspd*dt}updAim();
       M.bat-=dt*(bo?1.8:1);M.t+=dt;
@@ -1054,9 +1054,9 @@ loadMission();
     try{ env=await Promise.race([envP,new Promise(r=>setTimeout(()=>r(null),5000))]); if(env)S.environment=env; }catch(e){ console.warn('env fail',e&&e.message); }
     mark('env');
     ST('ground');
-    const gnd=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0x171813,roughness:0.97}));
+    const gnd=new T.Mesh(new T.PlaneGeometry(700,700),new T.MeshStandardMaterial({color:0x171813,roughness:0.97,side:T.DoubleSide}));
     gnd.rotation.x=-Math.PI/2; gnd.position.y=-0.04; gnd.receiveShadow=true; S.add(gnd);
-    const rd=new T.Mesh(new T.PlaneGeometry(16,340),new T.MeshStandardMaterial({color:0x101110,roughness:0.92}));
+    const rd=new T.Mesh(new T.PlaneGeometry(16,340),new T.MeshStandardMaterial({color:0x101110,roughness:0.92,side:T.DoubleSide}));
     rd.rotation.x=-Math.PI/2; rd.position.set(0,-0.02,-140); rd.receiveShadow=true; S.add(rd);
     const ZONES=(Q.get('zones')||'military').split(',');
     let comp={placements:0,instancedGroups:0,lodCount:0,bag:null,failed:[],colliders:[]};
